@@ -10,3 +10,75 @@
 .download-button{display:inline-flex;align-items:center;text-decoration:none}
 .photo-frame.image-error{display:flex;align-items:center;justify-content:center}
 .photo-load-error{padding:16px;color:#aab5c3;font-size:11px;text-align:center}
+
+
+/* ===== Monochrome Holiday Theme: black, white, champagne, warm Christmas accents ===== */
+:root{
+  --bg:#09090b;
+  --panel:#141416;
+  --panel2:#1e1e21;
+  --gold:#d6b978;
+  --gold2:#f0dfb7;
+  --cream:#f7f7f4;
+  --muted:#aaa9a3;
+  --red:#a95757;
+  --line:rgba(214,185,120,.24);
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--cream)}
+.ambient-one{background:#bdbdbd;opacity:.08}
+.ambient-two{background:#8d3d40;opacity:.13}
+.grain{opacity:.10}
+.topbar{border-bottom-color:rgba(255,255,255,.11)}
+.top-note{color:#b9b8b2}
+.live-dot{background:#829b83;box-shadow:0 0 12px rgba(130,155,131,.5)}
+.hero{background:radial-gradient(ellipse at 50% 46%,rgba(255,255,255,.045),transparent 58%)}
+.hero-kicker,.eyebrow,.tiny-spark,.meta-star,.hero-decoration,.top-divider,.brand-mark,.brand i{color:var(--gold)}
+.hero h1{color:#fff;text-shadow:0 8px 60px rgba(0,0,0,.48)}
+.hero h1 em{color:#b76a65}
+.hero h1 .new-year{color:#eadbb9}
+.hero-copy{color:#c6c5bf}
+.hero-meta{color:#aaa9a3}
+.explore-link{color:var(--gold2);border-color:rgba(214,185,120,.44)}
+.explore-link:hover{background:rgba(214,185,120,.11);border-color:var(--gold)}
+.decoration-left{color:#829b83}
+.decoration-right{color:#b76a65}
+.section-heading{border-bottom-color:var(--line)}
+.section-heading h2{color:#f7f7f4}
+.section-heading h2 i{color:#bd796e}
+.section-side,.result-label{color:#aaa9a3}
+.result-label span{color:var(--gold)}
+.result-label b{color:#f7f7f4}
+.search-box{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.17);color:var(--gold)}
+.search-box input{color:#f7f7f4}
+.search-box input::placeholder{color:#92918b}
+.photo-frame{background:linear-gradient(135deg,#242427,#101012);border-color:rgba(214,185,120,.23)}
+.photo-frame:after{border-color:rgba(255,255,255,.08)}
+.photo-frame img{filter:saturate(.94)}
+.photo-overlay{background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.62))}
+.photo-number{background:rgba(8,8,10,.78);color:var(--gold2);border:1px solid rgba(214,185,120,.28)}
+.view-symbol{background:rgba(0,0,0,.24);border-color:rgba(255,255,255,.62);color:#fff}
+.photo-name{color:#eee}
+.photo-size{color:#aaa9a3}
+.loading-state,.empty-state{color:#aaa9a3}
+.loader{border-color:rgba(214,185,120,.26);border-top-color:var(--gold)}
+.empty-icon{color:#bd796e}
+.empty-state h3{color:#f7f7f4}
+.privacy-note{color:#999891}
+.footer{background:rgba(0,0,0,.48);border-top-color:rgba(255,255,255,.11)}
+.footer-spark,.footer-bottom b{color:var(--gold)}
+.footer-title{color:var(--gold2)}
+.footer p{color:#b7b5ae}
+.footer-bottom{border-top-color:rgba(255,255,255,.11);color:#898780}
+.lightbox{background:rgba(4,4,6,.97)}
+.lightbox-close{color:#f7f7f4}
+.lightbox-index{color:var(--gold)}
+.lightbox-title{color:#f0efeb}
+.download-button{background:rgba(214,185,120,.10);border-color:var(--gold);color:var(--gold2)}
+.download-button:hover{background:rgba(214,185,120,.22)}
+.download-status{color:#aaa9a3}
+.lightbox-arrow{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.23);color:#f7f7f4}
+.lightbox-arrow:hover{border-color:var(--gold);color:var(--gold2)}
+.photo-load-error{color:#c6c5bf}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
