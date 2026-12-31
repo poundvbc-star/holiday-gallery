@@ -16,6 +16,37 @@
   let photos = [];
   let shown = [];
   let active = 0;
+  const imageWrap = document.querySelector('.lightbox-image-wrap');
+  const zoomValue = $('zoom-value');
+  let zoom = 1, panX = 0, panY = 0;
+  let pointers = new Map(), dragStart = null, pinchStart = null;
+
+  function applyZoom() {
+    zoom = Math.max(1, Math.min(4.5, zoom));
+    if (zoom === 1) { panX = 0; panY = 0; }
+    lightboxImage.style.transform = `translate3d(${panX}px,${panY}px,0) scale(${zoom})`;
+    imageWrap.classList.toggle('is-zoomed', zoom > 1);
+    zoomValue.textContent = Math.round(zoom * 100) + '%';
+  }
+  function setZoom(next, anchorX, anchorY) {
+    const old = zoom;
+    const rect = imageWrap.getBoundingClientRect();
+    const cx = anchorX == null ? rect.left + rect.width / 2 : anchorX;
+    const cy = anchorY == null ? rect.top + rect.height / 2 : anchorY;
+    const localX = cx - (rect.left + rect.width / 2);
+    const localY = cy - (rect.top + rect.height / 2);
+    zoom = Math.max(1, Math.min(4.5, next));
+    if (zoom !== old) {
+      const ratio = zoom / old;
+      panX = localX - (localX - panX) * ratio;
+      panY = localY - (localY - panY) * ratio;
+    }
+    applyZoom();
+  }
+  function resetZoom() {
+    zoom = 1; panX = 0; panY = 0; applyZoom();
+    pointers.clear(); dragStart = null; pinchStart = null;
+  }
 
   // Soft pointer-following light: desktop only, no effect on touch devices.
   function initCursorEffect() {
@@ -38,6 +69,74 @@
     });
   }
   initCursorEffect();
+
+  // Small, occasional New Year fireworks. Drawn only in the hero canvas.
+  function initFireworks() {
+    const canvas = document.querySelector('.fireworks-canvas');
+    const hero = document.querySelector('.hero');
+    if (!canvas || !hero || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = 0, height = 0, lastBurst = 0, raf = 0;
+    const particles = [];
+    const palette = ['rgba(185,155,98,', 'rgba(166,83,82,', 'rgba(73,102,83,', 'rgba(205,184,137,'];
+    const resize = () => {
+      const rect = hero.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+      width = rect.width; height = rect.height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const burst = () => {
+      // Keep the center clear so the headline stays readable.
+      const side = Math.random() < .5 ? .18 : .82;
+      const x = width * (side + (Math.random() - .5) * .1);
+      const y = height * (.18 + Math.random() * .42);
+      const color = palette[Math.floor(Math.random() * palette.length)];
+      const count = 22 + Math.floor(Math.random() * 12);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * .12;
+        const speed =  .55 + Math.random() * 1.45;
+        particles.push({
+          x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          life: 1, decay: .009 + Math.random() * .009, size: .8 + Math.random() * 1.2,
+          color
+        });
+      }
+    };
+    const draw = now => {
+      ctx.clearRect(0, 0, width, height);
+      if (now - lastBurst > 1850 + Math.random() * 1450 && particles.length < 90) {
+        burst(); lastBurst = now;
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += .012; p.vx *= .992; p.life -= p.decay;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.beginPath();
+        ctx.fillStyle = p.color + Math.max(0, p.life * .48) + ')';
+        ctx.shadowBlur = 7 * p.life;
+        ctx.shadowColor = p.color + '.35)';
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      raf = requestAnimationFrame(draw);
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(hero);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { cancelAnimationFrame(raf); }
+      else if (!raf) { lastBurst = performance.now(); raf = requestAnimationFrame(draw); }
+    });
+    raf = requestAnimationFrame(draw);
+  }
+  initFireworks();
 
   const formatSize = (bytes) => {
     if (!Number.isFinite(Number(bytes)) || Number(bytes) <= 0) return '';
@@ -134,6 +233,7 @@
     active = index;
     const photo = photos[active];
     if (!photo) return;
+    resetZoom();
     lightboxImage.src = getPreview(photo);
     lightboxImage.alt = getName(photo);
     lightboxTitle.textContent = getName(photo);
@@ -142,19 +242,78 @@
     downloadButton.title = 'ดาวน์โหลดไฟล์ต้นฉบับจาก Google Drive';
     downloadStatus.textContent = 'ภาพตัวอย่างแสดงเพื่อเปิดดูเร็วขึ้น ปุ่มดาวน์โหลดจะเปิดไฟล์ต้นฉบับ';
     lightbox.hidden = false;
+    lightbox.classList.remove('is-opening');
+    void lightbox.offsetWidth;
+    lightbox.classList.add('is-opening');
     document.body.classList.add('modal-open');
     $('close-lightbox').focus();
   }
 
   function closeLightbox() {
     lightbox.hidden = true;
+    lightbox.classList.remove('is-opening');
     document.body.classList.remove('modal-open');
     lightboxImage.removeAttribute('src');
+    resetZoom();
   }
   function move(step) {
     if (!photos.length) return;
     openLightbox((active + step + photos.length) % photos.length);
   }
+
+  $('zoom-in').addEventListener('click', () => setZoom(zoom + .25));
+  $('zoom-out').addEventListener('click', () => setZoom(zoom - .25));
+  $('zoom-reset').addEventListener('click', resetZoom);
+
+  imageWrap.addEventListener('wheel', event => {
+    if (lightbox.hidden) return;
+    event.preventDefault();
+    setZoom(zoom + (event.deltaY < 0 ? .22 : -.22), event.clientX, event.clientY);
+  }, { passive: false });
+
+  imageWrap.addEventListener('pointerdown', event => {
+    if (lightbox.hidden) return;
+    pointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
+    imageWrap.setPointerCapture(event.pointerId);
+    if (pointers.size === 1 && zoom > 1) {
+      dragStart = {x:event.clientX,y:event.clientY,panX,panY};
+      imageWrap.classList.add('is-dragging');
+    } else if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      pinchStart = {distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom};
+      dragStart = null;
+    }
+  });
+  imageWrap.addEventListener('pointermove', event => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
+    if (pointers.size === 2 && pinchStart) {
+      const pts = [...pointers.values()];
+      const distance = Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      setZoom(pinchStart.zoom * (distance / Math.max(1,pinchStart.distance)));
+    } else if (pointers.size === 1 && dragStart && zoom > 1) {
+      panX = dragStart.panX + event.clientX - dragStart.x;
+      panY = dragStart.panY + event.clientY - dragStart.y;
+      applyZoom();
+    }
+  });
+  const finishPointer = event => {
+    pointers.delete(event.pointerId);
+    if (pointers.size < 2) pinchStart = null;
+    if (!pointers.size) {
+      dragStart = null;
+      imageWrap.classList.remove('is-dragging');
+    } else if (pointers.size === 1 && zoom > 1) {
+      const point = [...pointers.values()][0];
+      dragStart = {x:point.x,y:point.y,panX,panY};
+    }
+  };
+  imageWrap.addEventListener('pointerup', finishPointer);
+  imageWrap.addEventListener('pointercancel', finishPointer);
+  lightboxImage.addEventListener('dblclick', event => {
+    event.preventDefault();
+    setZoom(zoom > 1 ? 1 : 2, event.clientX, event.clientY);
+  });
 
   downloadButton.addEventListener('click', () => {
     downloadStatus.textContent = 'เปิดลิงก์ดาวน์โหลดต้นฉบับจาก Google Drive แล้ว หากมีหน้าต่างยืนยัน ให้กด Download';
