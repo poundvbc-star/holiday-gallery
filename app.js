@@ -131,7 +131,7 @@
     const observer = new ResizeObserver(resize);
     observer.observe(hero);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { cancelAnimationFrame(raf); }
+      if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
       else if (!raf) { lastBurst = performance.now(); raf = requestAnimationFrame(draw); }
     });
     raf = requestAnimationFrame(draw);
