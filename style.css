@@ -313,3 +313,34 @@ body.modal-open{overflow:hidden}
   .lightbox-image-wrap img{transition:none!important}
   .hero .fireworks-canvas{display:none}
 }
+
+
+/* Fine editorial detailing: crisp typography, quiet festive framing */
+:root{--sans:'Manrope','DM Sans',system-ui,sans-serif;--display:'Cormorant Garamond','Playfair Display',Georgia,serif}
+.hero h1{font-family:var(--sans);font-weight:800;letter-spacing:-.085em}
+.hero h1 em{font-family:var(--display);font-weight:600}
+.section-heading h2,.empty-state h3{font-family:var(--display);font-weight:600;letter-spacing:-.025em}
+.footer-title{font-family:var(--display);font-size:25px;font-weight:600;letter-spacing:2.6px}
+.photo-frame{isolation:isolate}
+.photo-frame:before{
+  content:"";position:absolute;z-index:2;inset:9px;border:1px solid rgba(255,255,255,.42);
+  opacity:0;transform:scale(.985);transition:opacity .28s,transform .35s;pointer-events:none;
+}
+.photo-card:hover .photo-frame:before,.photo-card:focus-visible .photo-frame:before{opacity:1;transform:scale(1)}
+.photo-number{font-family:var(--sans);font-weight:700;font-size:8px;letter-spacing:1.8px}
+.photo-info{border-bottom:1px solid transparent;transition:border-color .25s}
+.photo-card:hover .photo-info{border-color:#e9e8df}
+.photo-name{font-family:var(--sans);font-weight:600;letter-spacing:.05px}
+.photo-size{font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.hero-kicker,.eyebrow,.section-side,.result-label,.top-note{font-family:var(--sans);font-weight:700}
+.explore-link,.download-button{font-family:var(--sans);font-weight:800}
+.lightbox{background:rgba(249,249,245,.975)}
+.lightbox-content{position:relative}
+.lightbox-image-wrap img{border:1px solid rgba(56,68,54,.1)}
+.zoom-toolbar{border-radius:3px}
+.zoom-toolbar button{border-radius:2px}
+.zoom-hint{font-weight:700}
+@media(max-width:560px){
+  .hero h1{font-size:clamp(30px,8vw,42px);letter-spacing:-.085em}
+  .section-heading h2{font-size:34px}
+}
