@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090e1b" />
+  <meta name="description" content="Christmas × New Year — a collection of holiday memories." />
+  <meta property="og:title" content="Christmas × New Year Gallery" />
+  <meta property="og:description" content="A little collection of holiday memories." />
+  <title>Christmas × New Year — Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <div class="grain"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="กลับไปด้านบน">
+      <span class="brand-mark">✳</span>
+      <span>HOLIDAY <i>ARCHIVE</i></span>
+    </a>
+    <div class="top-note"><span class="live-dot"></span> OPEN GALLERY <span class="top-divider">/</span> 2026—2027</div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-kicker"><span class="kicker-line"></span> A SEASON TO REMEMBER <span class="kicker-line"></span></div>
+      <h1><span>CHRISTMAS</span><em>×</em><span class="new-year">NEW YEAR</span></h1>
+      <p class="hero-copy">ช่วงเวลาเล็ก ๆ ที่อยากเก็บไว้<br class="mobile-break"> ให้ทุกคนได้เข้ามาชมด้วยกัน</p>
+      <div class="hero-meta">
+        <span class="meta-star">✦</span>
+        <span id="photo-count">กำลังโหลดภาพ…</span>
+        <span class="meta-star">✦</span>
+        <span>ORIGINAL QUALITY</span>
+      </div>
+      <a class="explore-link" href="#gallery">EXPLORE THE GALLERY <span>↓</span></a>
+      <div class="hero-decoration decoration-left">✧</div>
+      <div class="hero-decoration decoration-right">✦</div>
+    </section>
+
+    <section class="gallery-section" id="gallery">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">THE COLLECTION</div>
+          <h2>Holiday <i>Moments</i></h2>
+        </div>
+        <div class="section-side"><span class="tiny-spark">✦</span> EVERY PHOTO, IN FULL DETAIL</div>
+      </div>
+
+      <div class="toolbar">
+        <div class="result-label" id="result-label">ALL PHOTOS <span>—</span> <b>0</b></div>
+        <label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="ค้นหาชื่อภาพ…" autocomplete="off" /></label>
+      </div>
+
+      <div id="gallery-grid" class="gallery-grid" aria-live="polite">
+        <div class="loading-state"><span class="loader"></span><p>กำลังเปิดแกลเลอรี…</p></div>
+      </div>
+      <div id="empty-state" class="empty-state" hidden>
+        <div class="empty-icon">✧</div>
+        <h3>ยังไม่มีรูปภาพในแกลเลอรี</h3>
+        <p>เจ้าของแกลเลอรีกำลังเตรียมภาพอยู่</p>
+      </div>
+      <p class="privacy-note"><span>🔒</span> ผู้เข้าชมสามารถรับชมและดาวน์โหลดภาพต้นฉบับได้เท่านั้น ไม่มีสิทธิ์แก้ไขหรือลบไฟล์</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-spark">✦</div>
+    <div class="footer-title">HAPPY HOLIDAYS</div>
+    <p>May your days be filled with light, joy & beautiful memories.</p>
+    <div class="footer-bottom"><span>CHRISTMAS × NEW YEAR</span><span>MADE TO BE SHARED <b>✧</b></span></div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="ดูภาพขนาดใหญ่" hidden>
+    <button class="lightbox-close" id="close-lightbox" aria-label="ปิด">×</button>
+    <button class="lightbox-arrow prev" id="prev-photo" aria-label="ภาพก่อนหน้า">‹</button>
+    <div class="lightbox-content">
+      <div class="lightbox-image-wrap"><img id="lightbox-image" alt="" /></div>
+      <div class="lightbox-caption">
+        <div><div class="lightbox-index" id="lightbox-index"></div><div class="lightbox-title" id="lightbox-title"></div></div>
+        <a class="download-button" id="download-button" target="_blank" rel="noopener noreferrer"><span>↓</span> DOWNLOAD ORIGINAL (8K)</a>
+      </div>
+      <div class="download-status" id="download-status" aria-live="polite"></div>
+    </div>
+    <button class="lightbox-arrow next" id="next-photo" aria-label="ภาพถัดไป">›</button>
+  </div>
+  <noscript><div class="noscript">กรุณาเปิดใช้งาน JavaScript เพื่อชมแกลเลอรีนี้</div></noscript>
+</body>
+</html>
