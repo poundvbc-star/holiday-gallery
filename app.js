@@ -17,6 +17,28 @@
   let shown = [];
   let active = 0;
 
+  // Soft pointer-following light: desktop only, no effect on touch devices.
+  function initCursorEffect() {
+    const aura = document.querySelector('.cursor-aura');
+    const hasFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!aura || !hasFinePointer) return;
+
+    window.addEventListener('pointermove', event => {
+      aura.style.setProperty('--pointer-x', event.clientX + 'px');
+      aura.style.setProperty('--pointer-y', event.clientY + 'px');
+      aura.classList.add('is-visible');
+    }, { passive: true });
+
+    window.addEventListener('pointerout', event => {
+      if (!event.relatedTarget) aura.classList.remove('is-visible');
+    }, { passive: true });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) aura.classList.remove('is-visible');
+    });
+  }
+  initCursorEffect();
+
   const formatSize = (bytes) => {
     if (!Number.isFinite(Number(bytes)) || Number(bytes) <= 0) return '';
     const n = Number(bytes);
