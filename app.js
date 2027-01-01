@@ -81,9 +81,10 @@
     const ctx=canvas.getContext('2d',{alpha:true,desynchronized:true});
     if(!ctx)return;
 
-    let width=0,height=0,raf=0,nextLaunchAt=0,lastTime=0,rocketTrailLength=72;
+    let width=0,height=0,raf=0,nextLaunchAt=0,lastTime=0,rocketTrailLimit=0;
     const particles=[],rockets=[],burstTrails=[];
     const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobileLayout=window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
     const palette=[
       'rgba(185,155,98,','rgba(166,83,82,',
       'rgba(73,102,83,','rgba(205,184,137,'
@@ -111,7 +112,7 @@
       const dpr=Math.min(window.devicePixelRatio||1,1.4);
       width=Math.max(1,rect.width);
       height=Math.max(1,rect.height);
-      rocketTrailLength=Math.max(68,Math.round(height*.17));
+      rocketTrailLimit=Math.max(260,height*(isMobileLayout?.64:.84));
       canvas.width=Math.round(width*dpr);
       canvas.height=Math.round(height*dpr);
       canvas.style.width=width+'px';
@@ -167,14 +168,18 @@
 
     // Keep launch zones well apart so consecutive bursts alternate across the hero.
     let nextSide='right';
-    const launch=side=>{
+    const launch=(side,now=performance.now())=>{
       const x=width*(side==='left'?.08+Math.random()*.16:.76+Math.random()*.16);
       const colorIndex=Math.floor(Math.random()*palette.length);
+      // Use elapsed time instead of frame count so mobile refresh rates cannot speed up the rocket.
+      const startY=height*(isMobileLayout?.92:.99);
+      const targetY=height*(isMobileLayout?.29+Math.random()*.13:.17+Math.random()*.12);
       rockets.push({
-        x,y:height*.9,
+        x,startX:x,y:startY,startY,
         vx:(Math.random()-.5)*.22,
-        vy:-(4.7+Math.random()*.8)*(height/570),
-        targetY:height*(.29+Math.random()*.13),
+        targetY,
+        startTime:now,
+        flightDuration:isMobileLayout?1700:1250,
         trail:[],
         age:0,
         colorIndex
@@ -200,11 +205,21 @@
 
       for(let i=rockets.length-1;i>=0;i--){
         const r=rockets[i];
-        r.age+=dt;
-        r.x+=r.vx*dt;
-        r.y+=r.vy*dt;
+        const elapsed=Math.max(0,now-r.startTime);
+        const progress=Math.min(1,elapsed/r.flightDuration);
+        r.age=elapsed/16.67;
+        r.x=r.startX+r.vx*(elapsed/16.67);
+        r.y=r.startY+(r.targetY-r.startY)*progress;
         r.trail.push({x:r.x,y:r.y});
-        if(r.trail.length>rocketTrailLength)r.trail.shift();
+        // Keep a consistent on-screen trail distance, independent of device frame rate.
+        let trailDistance=0;
+        let firstKeptPoint=0;
+        for(let j=r.trail.length-1;j>0;j--){
+          const a=r.trail[j-1],b=r.trail[j];
+          trailDistance+=Math.hypot(b.x-a.x,b.y-a.y);
+          if(trailDistance>rocketTrailLimit){firstKeptPoint=j;break;}
+        }
+        if(firstKeptPoint>0)r.trail.splice(0,firstKeptPoint);
         rocketFade=Math.min(1,r.age/10);
 
         // Build six finely graded segments: faint at the tail, crisp near the tip.
@@ -217,7 +232,7 @@
           rocketLineBuckets[group].push(a.x,a.y,b.x,b.y);
         }
 
-        if(r.y<=r.targetY){
+        if(progress>=1){
           // Keep the rising trail after the burst, then fade it away gently.
           burstTrails.push({
             points:r.trail.slice(),
