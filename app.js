@@ -101,7 +101,7 @@
     const rocketLineAlpha=[.035,.055,.085,.13,.20,.29];
     const rocketGlowWidth=[3.8,3.5,3.1,2.7,2.3,1.9];
     const rocketLineWidth=[.75,.9,1.05,1.25,1.5,1.75];
-    const trailAlpha=[.025,.05,.085,.15,.25];
+    const trailAlpha=[.035,.065,.11,.19,.30];
     const streakAlpha=[.07,.13,.22,.36,.54];
     const glowAlpha=[.012,.025,.045,.08,.13];
     const coreAlpha=[.16,.28,.43,.64,.86];
@@ -118,9 +118,10 @@
       ctx.setTransform(dpr,0,0,dpr,0,0);
     };
 
+    const particleTrailLength=36;
     const makeTail=(x,y)=>{
-      const tailX=new Float32Array(14);
-      const tailY=new Float32Array(14);
+      const tailX=new Float32Array(particleTrailLength);
+      const tailY=new Float32Array(particleTrailLength);
       tailX.fill(x);
       tailY.fill(y);
       return {tailX,tailY};
@@ -201,7 +202,7 @@
         r.x+=r.vx*dt;
         r.y+=r.vy*dt;
         r.trail.push({x:r.x,y:r.y});
-        if(r.trail.length>46)r.trail.shift();
+        if(r.trail.length>60)r.trail.shift();
         rocketFade=Math.min(1,r.age/10);
 
         // Build six finely graded segments: faint at the tail, crisp near the tip.
@@ -219,7 +220,7 @@
           burstTrails.push({
             points:r.trail.slice(),
             life:1,
-            decay:.012,
+            decay:.0095,
             colorIndex:r.colorIndex
           });
           burst(r.x,r.y,r.colorIndex);
@@ -267,22 +268,27 @@
         burstTrails[trailWrite++]=t;
         if(t.points.length<2)continue;
 
+        // Contract the old launch path toward the burst point as it fades.
+        const pointCount=Math.max(2,Math.ceil(t.points.length*t.life));
+        const firstPoint=t.points.length-pointCount;
+        const tailFade=Math.pow(t.life,1.35);
+
         ctx.beginPath();
-        ctx.moveTo(t.points[0].x,t.points[0].y);
-        for(let j=1;j<t.points.length;j++)ctx.lineTo(t.points[j].x,t.points[j].y);
+        ctx.moveTo(t.points[firstPoint].x,t.points[firstPoint].y);
+        for(let j=firstPoint+1;j<t.points.length;j++)ctx.lineTo(t.points[j].x,t.points[j].y);
         ctx.lineCap='round';
         ctx.lineJoin='round';
-        ctx.lineWidth=3.2;
-        ctx.strokeStyle=palette[t.colorIndex]+'.12)';
-        ctx.globalAlpha=t.life*.42;
+        ctx.lineWidth=3.6;
+        ctx.strokeStyle=palette[t.colorIndex]+'.14)';
+        ctx.globalAlpha=tailFade*.46;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.moveTo(t.points[0].x,t.points[0].y);
-        for(let j=1;j<t.points.length;j++)ctx.lineTo(t.points[j].x,t.points[j].y);
-        ctx.lineWidth=1.25;
-        ctx.strokeStyle=palette[t.colorIndex]+'.58)';
-        ctx.globalAlpha=t.life*.58;
+        ctx.moveTo(t.points[firstPoint].x,t.points[firstPoint].y);
+        for(let j=firstPoint+1;j<t.points.length;j++)ctx.lineTo(t.points[j].x,t.points[j].y);
+        ctx.lineWidth=1.5;
+        ctx.strokeStyle=palette[t.colorIndex]+'.62)';
+        ctx.globalAlpha=tailFade*.62;
         ctx.stroke();
       }
       burstTrails.length=trailWrite;
@@ -309,14 +315,17 @@
 
         p.tailX.copyWithin(0,1);
         p.tailY.copyWithin(0,1);
-        p.tailX[13]=p.x;
-        p.tailY[13]=p.y;
+        p.tailX[particleTrailLength-1]=p.x;
+        p.tailY[particleTrailLength-1]=p.y;
         particles[write++]=p;
 
         const fade=Math.min(4,Math.floor(p.life*5));
         const group=p.colorIndex*5+fade;
         const history=historyBuckets[group];
-        for(let j=1;j<14;j++){
+        // Start long, then progressively trim the oldest part of each spark trail.
+        const tailCount=Math.max(2,Math.ceil(particleTrailLength*p.life));
+        const firstTailPoint=particleTrailLength-tailCount;
+        for(let j=firstTailPoint+1;j<particleTrailLength;j++){
           history.push(p.tailX[j-1],p.tailY[j-1],p.tailX[j],p.tailY[j]);
         }
         streakBuckets[group].push(p.px,p.py,p.x,p.y);
