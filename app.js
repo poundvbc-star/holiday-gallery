@@ -241,7 +241,7 @@
             colorIndex:r.colorIndex
           });
           burst(r.x,r.y,r.colorIndex);
-          nextLaunchAt=now+(reducedMotion?4200:900+Math.random()*1100);
+          nextLaunchAt=now+(reducedMotion?4200:(isMobileLayout?350+Math.random()*800:900+Math.random()*1100));
           rockets.splice(i,1);
         }
       }
