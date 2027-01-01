@@ -73,38 +73,161 @@
   }
   initCursorEffect();
 
-  // New Year fireworks: visible desktop launches, gentle smoke-like fading trails.
+  // Lightweight New Year fireworks: smooth motion with softer, restrained bursts.
   function initFireworks() {
-    const canvas=document.querySelector('.fireworks-canvas'),hero=document.querySelector('.hero');
-    if(!canvas||!hero)return; const ctx=canvas.getContext('2d'); if(!ctx)return;
+    const canvas=document.querySelector('.fireworks-canvas');
+    const hero=document.querySelector('.hero');
+    if(!canvas||!hero)return;
+    const ctx=canvas.getContext('2d',{alpha:true,desynchronized:true});
+    if(!ctx)return;
+
     let width=0,height=0,raf=0,nextLaunchAt=0,lastTime=0;
-    const particles=[],rockets=[],reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const particles=[],rockets=[];
+    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const palette=['rgba(185,155,98,','rgba(166,83,82,','rgba(73,102,83,','rgba(205,184,137,'];
-    const resize=()=>{const rect=hero.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
-      width=Math.max(1,rect.width);height=Math.max(1,rect.height);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
-      canvas.style.width=width+'px';canvas.style.height=height+'px';ctx.setTransform(dpr,0,0,dpr,0,0);};
-    const burst=(x,y,color)=>{const count=54+Math.floor(Math.random()*13);
-      for(let i=0;i<count;i++){const angle=Math.PI*2*i/count+(Math.random()-.5)*.12,speed=1.05+Math.random()*1.65;
-        particles.push({x,y,px:x,py:y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:1,decay:.009+Math.random()*.005,size:.9+Math.random()*1.2,color,history:[]});}
-      for(let i=0;i<9;i++){const angle=Math.random()*Math.PI*2,speed=.4+Math.random()*.8;
-        particles.push({x,y,px:x,py:y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:.78,decay:.012+Math.random()*.006,size:.55+Math.random()*.65,color,history:[]});}};
-    const launch=side=>{const x=width*(side==='left'?.12+Math.random()*.14:.74+Math.random()*.14),color=palette[Math.floor(Math.random()*palette.length)];
-      rockets.push({x,y:height*.9,vx:(Math.random()-.5)*.22,vy:-(4.7+Math.random()*.8),targetY:height*(.29+Math.random()*.13),trail:[],color});};
-    const draw=now=>{const dt=lastTime?Math.min(2,(now-lastTime)/16.67):1;lastTime=now;ctx.clearRect(0,0,width,height);
-      if(now>=nextLaunchAt&&rockets.length<2){launch(Math.random()<.5?'left':'right');nextLaunchAt=now+(reducedMotion?4200:1450+Math.random()*650);}
-      for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.x+=r.vx*dt;r.y+=r.vy*dt;r.trail.push({x:r.x,y:r.y});if(r.trail.length>27)r.trail.shift();
-        for(let j=1;j<r.trail.length;j++){const a=(j/r.trail.length)*.28;ctx.beginPath();ctx.moveTo(r.trail[j-1].x,r.trail[j-1].y);ctx.lineTo(r.trail[j].x,r.trail[j].y);ctx.lineCap='round';ctx.lineWidth=.8+j/r.trail.length*.7;ctx.strokeStyle=r.color+a+')';ctx.stroke();}
-        ctx.beginPath();ctx.fillStyle=r.color+'.78)';ctx.arc(r.x,r.y,1.7,0,Math.PI*2);ctx.fill();
-        if(r.y<=r.targetY){burst(r.x,r.y,r.color);rockets.splice(i,1);}}
-      for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.px=p.x;p.py=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.012*dt;p.vx*=Math.pow(.993,dt);p.life-=p.decay*dt;
-        p.history.push({x:p.x,y:p.y});if(p.history.length>9)p.history.shift();if(p.life<=0){particles.splice(i,1);continue;}
-        if(p.history.length>1){ctx.beginPath();ctx.moveTo(p.history[0].x,p.history[0].y);for(let j=1;j<p.history.length;j++)ctx.lineTo(p.history[j].x,p.history[j].y);ctx.lineCap='round';ctx.lineWidth=Math.max(.45,p.size*.55);ctx.strokeStyle=p.color+Math.max(0,p.life*.13)+')';ctx.stroke();}
-        ctx.beginPath();ctx.moveTo(p.px,p.py);ctx.lineTo(p.x,p.y);ctx.lineWidth=Math.max(.55,p.size*.7);ctx.strokeStyle=p.color+Math.max(0,p.life*.42)+')';ctx.stroke();
-        ctx.beginPath();ctx.fillStyle=p.color+Math.max(0,p.life*p.life*.9)+')';ctx.shadowBlur=9*p.life;ctx.shadowColor=p.color+'.35)';ctx.arc(p.x,p.y,p.size*Math.max(.25,p.life),0,Math.PI*2);ctx.fill();}
-      ctx.shadowBlur=0;raf=requestAnimationFrame(draw);};
-    resize();if('ResizeObserver'in window){const observer=new ResizeObserver(resize);observer.observe(hero);}else window.addEventListener('resize',resize,{passive:true});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;lastTime=0;}else if(!raf){nextLaunchAt=performance.now()+180;raf=requestAnimationFrame(draw);}});
-    launch('left');nextLaunchAt=performance.now()+900;raf=requestAnimationFrame(draw);
+
+    const resize=()=>{
+      const rect=hero.getBoundingClientRect();
+      // A modest backing resolution keeps the large desktop canvas light to render.
+      const dpr=Math.min(window.devicePixelRatio||1,1.4);
+      width=Math.max(1,rect.width);
+      height=Math.max(1,rect.height);
+      canvas.width=Math.round(width*dpr);
+      canvas.height=Math.round(height*dpr);
+      canvas.style.width=width+'px';
+      canvas.style.height=height+'px';
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    };
+
+    const burst=(x,y,color,colorIndex)=>{
+      // Fewer, finer sparks: the burst stays elegant without a heavy flash.
+      const count=39+Math.floor(Math.random()*7);
+      for(let i=0;i<count;i++){
+        const angle=Math.PI*2*i/count+(Math.random()-.5)*.1;
+        const speed=.9+Math.random()*1.45;
+        particles.push({
+          x,y,px:x,py:y,
+          vx:Math.cos(angle)*speed,
+          vy:Math.sin(angle)*speed,
+          life:1,
+          decay:.014+Math.random()*.006,
+          size:.75+Math.random()*.85,
+          color,colorIndex
+        });
+      }
+      for(let i=0;i<5;i++){
+        const angle=Math.random()*Math.PI*2;
+        const speed=.35+Math.random()*.65;
+        particles.push({
+          x,y,px:x,py:y,
+          vx:Math.cos(angle)*speed,
+          vy:Math.sin(angle)*speed,
+          life:.72,decay:.02+Math.random()*.006,
+          size:.5+Math.random()*.45,color,colorIndex
+        });
+      }
+    };
+
+    const launch=side=>{
+      const x=width*(side==='left'?.12+Math.random()*.14:.74+Math.random()*.14);
+      const colorIndex=Math.floor(Math.random()*palette.length);
+      rockets.push({
+        x,y:height*.9,
+        vx:(Math.random()-.5)*.2,
+        vy:-(4.4+Math.random()*.55),
+        targetY:height*(.30+Math.random()*.12),
+        trail:[],
+        color:palette[colorIndex],
+        colorIndex
+      });
+    };
+
+    const draw=now=>{
+      const dt=lastTime?Math.min(1.75,(now-lastTime)/16.67):1;
+      lastTime=now;
+      ctx.clearRect(0,0,width,height);
+
+      if(now>=nextLaunchAt&&rockets.length<2){
+        launch(Math.random()<.5?'left':'right');
+        nextLaunchAt=now+(reducedMotion?4200:1550+Math.random()*700);
+      }
+
+      // Each rocket trail is drawn as one path instead of many tiny strokes.
+      for(let i=rockets.length-1;i>=0;i--){
+        const r=rockets[i];
+        r.x+=r.vx*dt;
+        r.y+=r.vy*dt;
+        r.trail.push({x:r.x,y:r.y});
+        if(r.trail.length>20)r.trail.shift();
+
+        if(r.trail.length>1){
+          ctx.beginPath();
+          ctx.moveTo(r.trail[0].x,r.trail[0].y);
+          for(let j=1;j<r.trail.length;j++)ctx.lineTo(r.trail[j].x,r.trail[j].y);
+          ctx.lineCap='round';
+          ctx.lineJoin='round';
+          ctx.lineWidth=1.15;
+          ctx.strokeStyle=r.color+'.25)';
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.fillStyle=r.color+'.72)';
+        ctx.arc(r.x,r.y,1.35,0,Math.PI*2);
+        ctx.fill();
+
+        if(r.y<=r.targetY){
+          burst(r.x,r.y,r.color,r.colorIndex);
+          rockets.splice(i,1);
+        }
+      }
+
+      // Short, low-opacity filaments fade naturally behind each spark.
+      // No per-particle shadow blur: this is the main rendering-cost reduction.
+      for(let i=particles.length-1;i>=0;i--){
+        const p=particles[i];
+        p.px=p.x;p.py=p.y;
+        p.x+=p.vx*dt;
+        p.y+=p.vy*dt;
+        p.vy+=.009*dt;
+        p.vx*=Math.pow(.994,dt);
+        p.life-=p.decay*dt;
+        if(p.life<=0){particles.splice(i,1);continue;}
+
+        ctx.beginPath();
+        ctx.moveTo(p.px,p.py);
+        ctx.lineTo(p.x,p.y);
+        ctx.lineCap='round';
+        ctx.lineWidth=Math.max(.45,p.size*.65);
+        ctx.strokeStyle=p.color+Math.max(0,p.life*.24)+')';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.fillStyle=p.color+Math.max(0,p.life*p.life*.78)+')';
+        ctx.arc(p.x,p.y,p.size*Math.max(.25,p.life),0,Math.PI*2);
+        ctx.fill();
+      }
+
+      raf=requestAnimationFrame(draw);
+    };
+
+    resize();
+    if('ResizeObserver'in window){
+      const observer=new ResizeObserver(resize);
+      observer.observe(hero);
+    }else{
+      window.addEventListener('resize',resize,{passive:true});
+    }
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){
+        cancelAnimationFrame(raf);raf=0;lastTime=0;
+      }else if(!raf){
+        nextLaunchAt=performance.now()+180;
+        raf=requestAnimationFrame(draw);
+      }
+    });
+    launch('left');
+    nextLaunchAt=performance.now()+900;
+    raf=requestAnimationFrame(draw);
   }
   initFireworks();
 
