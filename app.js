@@ -90,14 +90,17 @@
     ];
 
     // Batched line and glow buffers keep the richer fireworks inexpensive to draw.
-    const rocketGlowBuckets=Array.from({length:12},()=>[]);
-    const rocketLineBuckets=Array.from({length:12},()=>[]);
+    const rocketGlowBuckets=Array.from({length:24},()=>[]);
+    const rocketLineBuckets=Array.from({length:24},()=>[]);
     const historyBuckets=Array.from({length:20},()=>[]);
     const streakBuckets=Array.from({length:20},()=>[]);
     const glowBuckets=Array.from({length:20},()=>[]);
     const coreBuckets=Array.from({length:20},()=>[]);
-    const rocketGlowAlpha=[.36,.62,.9];
-    const rocketLineAlpha=[.12,.25,.48];
+    // Six subtle intensity steps make the rising tail fade in smoothly.
+    const rocketGlowAlpha=[.14,.20,.29,.40,.54,.70];
+    const rocketLineAlpha=[.035,.055,.085,.13,.20,.29];
+    const rocketGlowWidth=[3.8,3.5,3.1,2.7,2.3,1.9];
+    const rocketLineWidth=[.75,.9,1.05,1.25,1.5,1.75];
     const trailAlpha=[.025,.05,.085,.15,.25];
     const streakAlpha=[.07,.13,.22,.36,.54];
     const glowAlpha=[.012,.025,.045,.08,.13];
@@ -158,8 +161,10 @@
       }
     };
 
+    // Keep launch zones well apart so consecutive bursts alternate across the hero.
+    let nextSide='right';
     const launch=side=>{
-      const x=width*(side==='left'?.12+Math.random()*.14:.74+Math.random()*.14);
+      const x=width*(side==='left'?.08+Math.random()*.16:.76+Math.random()*.16);
       const colorIndex=Math.floor(Math.random()*palette.length);
       rockets.push({
         x,y:height*.9,
@@ -167,6 +172,7 @@
         vy:-(4.7+Math.random()*.8),
         targetY:height*(.29+Math.random()*.13),
         trail:[],
+        age:0,
         colorIndex
       });
     };
@@ -176,29 +182,33 @@
       lastTime=now;
       ctx.clearRect(0,0,width,height);
 
-      // One rocket at a time, with a random 1–2.5 second launch interval.
+      // One rocket at a time, alternating sides, with a random 1–2.5 second pause.
       if(now>=nextLaunchAt&&rockets.length===0){
-        launch(Math.random()<.5?'left':'right');
+        launch(nextSide);
+        nextSide=nextSide==='left'?'right':'left';
         nextLaunchAt=now+(reducedMotion?4200:1000+Math.random()*1500);
       }
 
-      for(let i=0;i<12;i++){
+      for(let i=0;i<24;i++){
         rocketGlowBuckets[i].length=0;
         rocketLineBuckets[i].length=0;
       }
+      let rocketFade=1;
 
       for(let i=rockets.length-1;i>=0;i--){
         const r=rockets[i];
+        r.age+=dt;
         r.x+=r.vx*dt;
         r.y+=r.vy*dt;
         r.trail.push({x:r.x,y:r.y});
         if(r.trail.length>46)r.trail.shift();
+        rocketFade=Math.min(1,r.age/10);
 
-        // Separate the long dim tail from the bright section nearest the rocket.
+        // Build six finely graded segments: faint at the tail, crisp near the tip.
         for(let j=1;j<r.trail.length;j++){
           const strength=j/(r.trail.length-1);
-          const level=strength<.34?0:(strength<.68?1:2);
-          const group=r.colorIndex*3+level;
+          const level=Math.min(5,Math.floor(strength*6));
+          const group=r.colorIndex*6+level;
           const a=r.trail[j-1],b=r.trail[j];
           rocketGlowBuckets[group].push(a.x,a.y,b.x,b.y);
           rocketLineBuckets[group].push(a.x,a.y,b.x,b.y);
@@ -217,12 +227,12 @@
         }
       }
 
-      for(let group=0;group<12;group++){
+      for(let group=0;group<24;group++){
         const glow=rocketGlowBuckets[group];
         const lines=rocketLineBuckets[group];
         if(!glow.length)continue;
-        const colorIndex=Math.floor(group/3);
-        const level=group%3;
+        const colorIndex=Math.floor(group/6);
+        const level=group%6;
 
         ctx.beginPath();
         for(let i=0;i<glow.length;i+=4){
@@ -231,9 +241,9 @@
         }
         ctx.lineCap='round';
         ctx.lineJoin='round';
-        ctx.lineWidth=[3.8,3.0,2.2][level];
-        ctx.strokeStyle=palette[colorIndex]+'.12)';
-        ctx.globalAlpha=rocketGlowAlpha[level];
+        ctx.lineWidth=rocketGlowWidth[level];
+        ctx.strokeStyle=palette[colorIndex]+'.16)';
+        ctx.globalAlpha=rocketGlowAlpha[level]*rocketFade;
         ctx.stroke();
 
         ctx.beginPath();
@@ -241,9 +251,9 @@
           ctx.moveTo(lines[i],lines[i+1]);
           ctx.lineTo(lines[i+2],lines[i+3]);
         }
-        ctx.lineWidth=[1.0,1.35,1.75][level];
-        ctx.strokeStyle=palette[colorIndex]+'.62)';
-        ctx.globalAlpha=rocketLineAlpha[level];
+        ctx.lineWidth=rocketLineWidth[level];
+        ctx.strokeStyle=palette[colorIndex]+'.68)';
+        ctx.globalAlpha=rocketLineAlpha[level]*rocketFade;
         ctx.stroke();
       }
       ctx.globalAlpha=1;
@@ -394,6 +404,7 @@
       }
     });
     launch('left');
+    nextSide='right';
     nextLaunchAt=performance.now()+1000+Math.random()*1500;
     raf=requestAnimationFrame(draw);
   }
