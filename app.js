@@ -81,7 +81,7 @@
     const ctx=canvas.getContext('2d',{alpha:true,desynchronized:true});
     if(!ctx)return;
 
-    let width=0,height=0,raf=0,nextLaunchAt=0,lastTime=0;
+    let width=0,height=0,raf=0,nextLaunchAt=0,lastTime=0,rocketTrailLength=72;
     const particles=[],rockets=[],burstTrails=[];
     const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const palette=[
@@ -111,6 +111,7 @@
       const dpr=Math.min(window.devicePixelRatio||1,1.4);
       width=Math.max(1,rect.width);
       height=Math.max(1,rect.height);
+      rocketTrailLength=Math.max(68,Math.round(height*.17));
       canvas.width=Math.round(width*dpr);
       canvas.height=Math.round(height*dpr);
       canvas.style.width=width+'px';
@@ -172,7 +173,7 @@
       rockets.push({
         x,y:height*.9,
         vx:(Math.random()-.5)*.22,
-        vy:-(4.7+Math.random()*.8),
+        vy:-(4.7+Math.random()*.8)*(height/570),
         targetY:height*(.29+Math.random()*.13),
         trail:[],
         age:0,
@@ -203,7 +204,7 @@
         r.x+=r.vx*dt;
         r.y+=r.vy*dt;
         r.trail.push({x:r.x,y:r.y});
-        if(r.trail.length>72)r.trail.shift();
+        if(r.trail.length>rocketTrailLength)r.trail.shift();
         rocketFade=Math.min(1,r.age/10);
 
         // Build six finely graded segments: faint at the tail, crisp near the tip.
@@ -225,7 +226,7 @@
             colorIndex:r.colorIndex
           });
           burst(r.x,r.y,r.colorIndex);
-          nextLaunchAt=now+(reducedMotion?4200:2000+Math.random()*1000);
+          nextLaunchAt=now+(reducedMotion?4200:900+Math.random()*1100);
           rockets.splice(i,1);
         }
       }
