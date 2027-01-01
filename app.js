@@ -83,7 +83,6 @@
 
     let width=0,height=0,raf=0,nextLaunchAt=0,lastTime=0,rocketTrailLimit=0;
     const particles=[],rockets=[],burstTrails=[];
-    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isMobileLayout=window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
     const palette=[
       'rgba(185,155,98,','rgba(166,83,82,',
@@ -185,7 +184,7 @@
         colorIndex
       });
       // Schedule the next launch from this rocket's launch time, not from its burst.
-      nextLaunchAt=now+(reducedMotion?4200:(isMobileLayout?2000+Math.random()*500:1600+Math.random()*400));
+      nextLaunchAt=now+(isMobileLayout?2000+Math.random()*500:1600+Math.random()*400);
     };
 
     const draw=now=>{
