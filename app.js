@@ -74,54 +74,76 @@
   function initFireworks() {
     const canvas = document.querySelector('.fireworks-canvas');
     const hero = document.querySelector('.hero');
-    if (!canvas || !hero || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!canvas || !hero) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     let width = 0, height = 0, lastBurst = 0, raf = 0;
     const particles = [];
-    const palette = ['rgba(185,155,98,', 'rgba(166,83,82,', 'rgba(73,102,83,', 'rgba(205,184,137,'];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const palette = [
+      'rgba(185,155,98,', 'rgba(166,83,82,',
+      'rgba(73,102,83,', 'rgba(205,184,137,'
+    ];
     const resize = () => {
       const rect = hero.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
       width = rect.width; height = rect.height;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
       canvas.style.width = width + 'px';
       canvas.style.height = height + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    const burst = () => {
-      // Keep the center clear so the headline stays readable.
-      const side = Math.random() < .5 ? .18 : .82;
-      const x = width * (side + (Math.random() - .5) * .1);
-      const y = height * (.18 + Math.random() * .42);
+    const burst = (side) => {
+      // Keep the title clear; bursts bloom near the outer thirds of the hero.
+      const x = width * (side === 'left' ? .18 + Math.random() * .13 : .69 + Math.random() * .13);
+      const y = height * (.17 + Math.random() * .34);
       const color = palette[Math.floor(Math.random() * palette.length)];
-      const count = 22 + Math.floor(Math.random() * 12);
+      const count = 30 + Math.floor(Math.random() * 13);
+      const baseSpeed = .75 + Math.random() * .45;
       for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + Math.random() * .12;
-        const speed =  .55 + Math.random() * 1.45;
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - .5) * .16;
+        const speed = baseSpeed + Math.random() * 1.05;
         particles.push({
           x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-          life: 1, decay: .009 + Math.random() * .009, size: .8 + Math.random() * 1.2,
-          color
+          life: 1, decay: .012 + Math.random() * .008,
+          size: .85 + Math.random() * 1.15, color
+        });
+      }
+      // A few tiny trailing sparks make each burst feel less like a perfect circle.
+      for (let i = 0; i < 8; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = .35 + Math.random() * .9;
+        particles.push({
+          x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          life: .85, decay: .016 + Math.random() * .009,
+          size: .6 + Math.random() * .7, color
         });
       }
     };
     const draw = now => {
       ctx.clearRect(0, 0, width, height);
-      if (now - lastBurst > 1850 + Math.random() * 1450 && particles.length < 90) {
-        burst(); lastBurst = now;
+      const interval = reducedMotion ? 3400 : 1450 + Math.random() * 950;
+      if (now - lastBurst > interval && particles.length < 180) {
+        burst(Math.random() < .5 ? 'left' : 'right');
+        // Every few moments, add a second smaller bloom on the opposite side.
+        if (!reducedMotion && Math.random() < .34) {
+          window.setTimeout(() => {
+            if (!document.hidden) burst(Math.random() < .5 ? 'left' : 'right');
+          }, 240);
+        }
+        lastBurst = now;
       }
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
-        p.x += p.vx; p.y += p.vy; p.vy += .012; p.vx *= .992; p.life -= p.decay;
+        p.x += p.vx; p.y += p.vy; p.vy += .014; p.vx *= .991; p.life -= p.decay;
         if (p.life <= 0) { particles.splice(i, 1); continue; }
         ctx.beginPath();
-        ctx.fillStyle = p.color + Math.max(0, p.life * .48) + ')';
-        ctx.shadowBlur = 7 * p.life;
-        ctx.shadowColor = p.color + '.35)';
-        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fillStyle = p.color + Math.max(0, p.life * .66) + ')';
+        ctx.shadowBlur = 8 * p.life;
+        ctx.shadowColor = p.color + '.42)';
+        ctx.arc(p.x, p.y, p.size * Math.max(.35, p.life), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.shadowBlur = 0;
@@ -134,6 +156,9 @@
       if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
       else if (!raf) { lastBurst = performance.now(); raf = requestAnimationFrame(draw); }
     });
+    // Start with a visible but restrained burst instead of waiting several seconds.
+    burst('left');
+    lastBurst = performance.now();
     raf = requestAnimationFrame(draw);
   }
   initFireworks();
