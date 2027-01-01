@@ -176,10 +176,10 @@
       lastTime=now;
       ctx.clearRect(0,0,width,height);
 
-      // A little more frequent, with a hard cap of three rockets in flight.
-      if(now>=nextLaunchAt&&rockets.length<3){
+      // One rocket at a time, with a random 1–2.5 second launch interval.
+      if(now>=nextLaunchAt&&rockets.length===0){
         launch(Math.random()<.5?'left':'right');
-        nextLaunchAt=now+(reducedMotion?4200:850+Math.random()*350);
+        nextLaunchAt=now+(reducedMotion?4200:1000+Math.random()*1500);
       }
 
       for(let i=0;i<12;i++){
@@ -394,7 +394,7 @@
       }
     });
     launch('left');
-    nextLaunchAt=performance.now()+650;
+    nextLaunchAt=performance.now()+1000+Math.random()*1500;
     raf=requestAnimationFrame(draw);
   }
   initFireworks();
