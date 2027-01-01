@@ -185,11 +185,10 @@
       lastTime=now;
       ctx.clearRect(0,0,width,height);
 
-      // One rocket at a time, alternating sides, with a random 1–2.5 second pause.
+      // One rocket at a time; the full 2–3 second pause starts after each burst.
       if(now>=nextLaunchAt&&rockets.length===0){
         launch(nextSide);
         nextSide=nextSide==='left'?'right':'left';
-        nextLaunchAt=now+(reducedMotion?4200:2000+Math.random()*1000);
       }
 
       for(let i=0;i<24;i++){
@@ -226,6 +225,7 @@
             colorIndex:r.colorIndex
           });
           burst(r.x,r.y,r.colorIndex);
+          nextLaunchAt=now+(reducedMotion?4200:2000+Math.random()*1000);
           rockets.splice(i,1);
         }
       }
@@ -428,7 +428,7 @@
     });
     launch('left');
     nextSide='right';
-    nextLaunchAt=performance.now()+2000+Math.random()*1000;
+    nextLaunchAt=0;
     raf=requestAnimationFrame(draw);
   }
   initFireworks();
