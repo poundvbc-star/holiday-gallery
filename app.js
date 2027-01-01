@@ -70,7 +70,7 @@
   }
   initCursorEffect();
 
-  // Small, occasional New Year fireworks. Drawn only in the hero canvas.
+  // Elegant New Year fireworks: fine launch trails rise from the edges, then bloom softly.
   function initFireworks() {
     const canvas = document.querySelector('.fireworks-canvas');
     const hero = document.querySelector('.hero');
@@ -78,87 +78,158 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let width = 0, height = 0, lastBurst = 0, raf = 0;
+    let width = 0, height = 0, raf = 0, nextLaunchAt = 0;
     const particles = [];
+    const rockets = [];
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const palette = [
       'rgba(185,155,98,', 'rgba(166,83,82,',
       'rgba(73,102,83,', 'rgba(205,184,137,'
     ];
+
     const resize = () => {
       const rect = hero.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
-      width = rect.width; height = rect.height;
-      canvas.width = Math.max(1, Math.round(width * dpr));
-      canvas.height = Math.max(1, Math.round(height * dpr));
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       canvas.style.width = width + 'px';
       canvas.style.height = height + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    const burst = (side) => {
-      // Keep the title clear; bursts bloom near the outer thirds of the hero.
-      const x = width * (side === 'left' ? .18 + Math.random() * .13 : .69 + Math.random() * .13);
-      const y = height * (.17 + Math.random() * .34);
-      const color = palette[Math.floor(Math.random() * palette.length)];
-      const count = 30 + Math.floor(Math.random() * 13);
-      const baseSpeed = .75 + Math.random() * .45;
+
+    const burst = (x, y, color) => {
+      const count = 29 + Math.floor(Math.random() * 11);
+      const baseSpeed = .7 + Math.random() * .48;
       for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - .5) * .16;
-        const speed = baseSpeed + Math.random() * 1.05;
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - .5) * .14;
+        const speed = baseSpeed + Math.random() * .95;
         particles.push({
-          x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-          life: 1, decay: .012 + Math.random() * .008,
-          size: .85 + Math.random() * 1.15, color
+          x, y, px:x, py:y,
+          vx:Math.cos(angle) * speed, vy:Math.sin(angle) * speed,
+          life:1, decay:.014 + Math.random() * .009,
+          size:1.05 + Math.random() * 1.15, color
         });
       }
-      // A few tiny trailing sparks make each burst feel less like a perfect circle.
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 7; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = .35 + Math.random() * .9;
+        const speed = .3 + Math.random() * .8;
         particles.push({
-          x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-          life: .85, decay: .016 + Math.random() * .009,
-          size: .6 + Math.random() * .7, color
+          x, y, px:x, py:y,
+          vx:Math.cos(angle) * speed, vy:Math.sin(angle) * speed,
+          life:.82, decay:.019 + Math.random() * .01,
+          size:.65 + Math.random() * .65, color
         });
       }
     };
+
+    const launch = side => {
+      // Launches stay near the outer edges, leaving the headline clear.
+      const x = width * (side === 'left'
+        ? .13 + Math.random() * .12
+        : .75 + Math.random() * .12);
+      const color = palette[Math.floor(Math.random() * palette.length)];
+      rockets.push({
+        x, y:height * .88, vx:(Math.random() - .5) * .18,
+        vy:-(3.15 + Math.random() * .7),
+        targetY:height * (.24 + Math.random() * .17),
+        trail:[], color
+      });
+    };
+
     const draw = now => {
       ctx.clearRect(0, 0, width, height);
-      const interval = reducedMotion ? 3400 : 1450 + Math.random() * 950;
-      if (now - lastBurst > interval && particles.length < 180) {
-        burst(Math.random() < .5 ? 'left' : 'right');
-        // Every few moments, add a second smaller bloom on the opposite side.
-        if (!reducedMotion && Math.random() < .34) {
-          window.setTimeout(() => {
-            if (!document.hidden) burst(Math.random() < .5 ? 'left' : 'right');
-          }, 240);
-        }
-        lastBurst = now;
+
+      if (now >= nextLaunchAt && rockets.length < 2) {
+        launch(Math.random() < .5 ? 'left' : 'right');
+        nextLaunchAt = now + (reducedMotion ? 4700 : 2500 + Math.random() * 1250);
       }
+
+      // Draw thin, low-opacity rising trails.
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const rocket = rockets[i];
+        rocket.x += rocket.vx;
+        rocket.y += rocket.vy;
+        rocket.trail.push({x:rocket.x,y:rocket.y});
+        if (rocket.trail.length > 17) rocket.trail.shift();
+
+        if (rocket.trail.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(rocket.trail[0].x, rocket.trail[0].y);
+          for (let j = 1; j < rocket.trail.length; j++) {
+            ctx.lineTo(rocket.trail[j].x, rocket.trail[j].y);
+          }
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 1.15;
+          ctx.strokeStyle = rocket.color + '.30)';
+          ctx.shadowBlur = 7;
+          ctx.shadowColor = rocket.color + '.24)';
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.fillStyle = rocket.color + '.72)';
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = rocket.color + '.45)';
+        ctx.arc(rocket.x, rocket.y, 1.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (rocket.y <= rocket.targetY) {
+          burst(rocket.x, rocket.y, rocket.color);
+          rockets.splice(i, 1);
+        }
+      }
+
+      // Tiny moving spark streaks make the burst read clearly without becoming loud.
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
-        p.x += p.vx; p.y += p.vy; p.vy += .014; p.vx *= .991; p.life -= p.decay;
+        p.px = p.x; p.py = p.y;
+        p.x += p.vx; p.y += p.vy;
+        p.vy += .012; p.vx *= .992; p.life -= p.decay;
         if (p.life <= 0) { particles.splice(i, 1); continue; }
+
         ctx.beginPath();
-        ctx.fillStyle = p.color + Math.max(0, p.life * .66) + ')';
+        ctx.moveTo(p.px, p.py);
+        ctx.lineTo(p.x, p.y);
+        ctx.lineWidth = Math.max(.55, p.size * .72);
+        ctx.strokeStyle = p.color + Math.max(0, p.life * .34) + ')';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.fillStyle = p.color + Math.max(0, p.life * .82) + ')';
         ctx.shadowBlur = 8 * p.life;
-        ctx.shadowColor = p.color + '.42)';
+        ctx.shadowColor = p.color + '.38)';
         ctx.arc(p.x, p.y, p.size * Math.max(.35, p.life), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.shadowBlur = 0;
       raf = requestAnimationFrame(draw);
     };
+
     resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(hero);
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(resize);
+      observer.observe(hero);
+    } else {
+      window.addEventListener('resize', resize, {passive:true});
+    }
+
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
-      else if (!raf) { lastBurst = performance.now(); raf = requestAnimationFrame(draw); }
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (!raf) {
+        nextLaunchAt = performance.now() + 500;
+        raf = requestAnimationFrame(draw);
+      }
     });
-    // Start with a visible but restrained burst instead of waiting several seconds.
-    burst('left');
-    lastBurst = performance.now();
+
+    // One immediate launch confirms that the effect is visible on first load.
+    launch('left');
+    nextLaunchAt = performance.now() + (reducedMotion ? 4700 : 1900);
     raf = requestAnimationFrame(draw);
   }
   initFireworks();
