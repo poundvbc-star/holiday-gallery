@@ -187,7 +187,7 @@
       if(now>=nextLaunchAt&&rockets.length===0){
         launch(nextSide);
         nextSide=nextSide==='left'?'right':'left';
-        nextLaunchAt=now+(reducedMotion?4200:1000+Math.random()*1500);
+        nextLaunchAt=now+(reducedMotion?4200:1000+Math.random()*1000);
       }
 
       for(let i=0;i<24;i++){
@@ -414,7 +414,7 @@
     });
     launch('left');
     nextSide='right';
-    nextLaunchAt=performance.now()+1000+Math.random()*1500;
+    nextLaunchAt=performance.now()+1000+Math.random()*1000;
     raf=requestAnimationFrame(draw);
   }
   initFireworks();
