@@ -391,3 +391,28 @@ body.modal-open{overflow:hidden}
   .lightbox-image-wrap.slide-next img,.lightbox-image-wrap.slide-prev img{animation-duration:.32s!important}
   .lightbox-image-wrap img{transition-duration:.18s!important}
 }
+
+
+/* Final interaction refinement */
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+.gallery-grid .photo-card{animation:cardArrive .55s cubic-bezier(.2,.7,.2,1) both}
+.gallery-grid .photo-card:nth-child(2n){animation-delay:.045s}
+.gallery-grid .photo-card:nth-child(3n){animation-delay:.09s}
+@keyframes cardArrive{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+.lightbox-arrow{z-index:4;top:43%;width:44px;height:56px;border-radius:3px;box-shadow:0 5px 18px rgba(40,48,38,.08);transition:background .2s,border-color .2s,transform .2s}
+.lightbox-arrow:hover{transform:translateY(-50%) scale(1.045)}
+.lightbox-caption{position:relative;z-index:2;border-top:1px solid rgba(65,78,61,.12);margin-top:12px;padding:18px 4px 5px}
+.download-button{position:relative;z-index:2;text-decoration:none!important;line-height:1.35;letter-spacing:1px;padding:13px 19px;min-height:48px}
+.download-button:after{content:none!important}
+.lightbox-image-wrap{overscroll-behavior:contain}
+.lightbox-image-wrap img{transition:transform .22s cubic-bezier(.2,.75,.2,1),opacity .28s ease}
+@media(max-width:700px){
+ .lightbox{padding:56px 12px 18px}.lightbox-content{height:100%;padding-top:42px;justify-content:center}
+ .lightbox-image-wrap{flex:1 1 auto;min-height:0;max-height:calc(100dvh - 235px)}
+ .lightbox-caption{margin-top:9px;padding:14px 5px 0;gap:10px}.lightbox-caption>div{width:100%}
+ .download-button{width:100%;min-width:0;min-height:49px;white-space:normal;text-align:center;justify-content:center;font-size:9px;letter-spacing:1.15px}
+ .download-status{min-height:16px;text-align:center}.lightbox-arrow{top:42%;width:34px;height:46px}
+ .lightbox-arrow.prev{left:4px}.lightbox-arrow.next{right:4px}.zoom-toolbar{top:48px}.zoom-hint{top:82px}
+}
+@media(max-width:390px){.lightbox-caption{padding-left:2px;padding-right:2px}.download-button{font-size:8px;letter-spacing:.9px;padding:12px 8px}.lightbox-arrow{top:40%}}
+@media(prefers-reduced-motion:reduce){.gallery-grid .photo-card{animation:none!important}.lightbox-image-wrap img{transition:transform .18s ease,opacity .18s ease!important}}
