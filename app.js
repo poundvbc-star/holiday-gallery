@@ -223,14 +223,17 @@
         if(firstKeptPoint>0)r.trail.splice(0,firstKeptPoint);
         rocketFade=Math.min(1,r.age/10);
 
-        // Build six finely graded segments: faint at the tail, crisp near the tip.
-        for(let j=1;j<r.trail.length;j++){
-          const strength=j/(r.trail.length-1);
-          const level=Math.min(5,Math.floor(strength*6));
-          const group=r.colorIndex*6+level;
-          const a=r.trail[j-1],b=r.trail[j];
-          rocketGlowBuckets[group].push(a.x,a.y,b.x,b.y);
-          rocketLineBuckets[group].push(a.x,a.y,b.x,b.y);
+        // Draw the rising trail only before the burst. On the burst frame,
+        // burstTrails below takes over so the same path is not drawn twice.
+        if(progress<1){
+          for(let j=1;j<r.trail.length;j++){
+            const strength=j/(r.trail.length-1);
+            const level=Math.min(5,Math.floor(strength*6));
+            const group=r.colorIndex*6+level;
+            const a=r.trail[j-1],b=r.trail[j];
+            rocketGlowBuckets[group].push(a.x,a.y,b.x,b.y);
+            rocketLineBuckets[group].push(a.x,a.y,b.x,b.y);
+          }
         }
 
         if(progress>=1){
@@ -296,17 +299,17 @@
         for(let j=firstPoint+1;j<t.points.length;j++)ctx.lineTo(t.points[j].x,t.points[j].y);
         ctx.lineCap='round';
         ctx.lineJoin='round';
-        ctx.lineWidth=3.6;
+        ctx.lineWidth=2.8;
         ctx.strokeStyle=palette[t.colorIndex]+'.14)';
-        ctx.globalAlpha=tailFade*.46;
+        ctx.globalAlpha=tailFade*.24;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.moveTo(t.points[firstPoint].x,t.points[firstPoint].y);
         for(let j=firstPoint+1;j<t.points.length;j++)ctx.lineTo(t.points[j].x,t.points[j].y);
-        ctx.lineWidth=1.5;
+        ctx.lineWidth=1.15;
         ctx.strokeStyle=palette[t.colorIndex]+'.62)';
-        ctx.globalAlpha=tailFade*.62;
+        ctx.globalAlpha=tailFade*.32;
         ctx.stroke();
       }
       burstTrails.length=trailWrite;
