@@ -179,7 +179,7 @@
         vx:(Math.random()-.5)*.22,
         targetY,
         startTime:now,
-        flightDuration:isMobileLayout?1500:1150,
+        flightDuration:isMobileLayout?1000:1150,
         trail:[],
         age:0,
         colorIndex
