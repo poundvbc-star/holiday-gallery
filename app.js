@@ -78,7 +78,7 @@
     const canvas=document.querySelector('.fireworks-canvas');
     const hero=document.querySelector('.hero');
     if(!canvas||!hero)return;
-    const ctx=canvas.getContext('2d',{alpha:true,desynchronized:true});
+    const ctx=canvas.getContext('2d',{alpha:true});
     if(!ctx)return;
 
     let width=0,height=0,raf=0,nextLaunchAt=0,lastTime=0,rocketTrailLimit=0;
