@@ -262,7 +262,7 @@ body.modal-open{overflow:hidden}
 .hero .fireworks-canvas{
   position:absolute;inset:0;width:100%;height:100%;z-index:1;
   display:block!important;pointer-events:none;opacity:1;
-  visibility:visible;mix-blend-mode:multiply;transform:translateZ(0);
+  visibility:visible;mix-blend-mode:multiply;transform:none;
 }
 .hero-kicker,.hero h1,.hero-copy,.hero-meta,.explore-link{position:relative;z-index:2}
 .hero-decoration{z-index:2}
