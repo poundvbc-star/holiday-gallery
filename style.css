@@ -533,3 +533,16 @@ html{scroll-behavior:smooth;scroll-padding-top:18px}
   .loading-dots span{animation-duration:1.15s}
   .lightbox .lightbox-image-wrap img{transition:opacity .35s ease,filter .35s ease}
 }
+
+
+/* Honor the requested motion even when the OS has reduced-motion enabled. */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:smooth!important}
+  .loading-dots span{animation:loadingDotWave .78s cubic-bezier(.37,0,.63,1) infinite!important}
+  .loading-dots span:nth-child(2){animation-delay:.13s!important}
+  .loading-dots span:nth-child(3){animation-delay:.26s!important}
+  .lightbox .lightbox-image-wrap img{transition:opacity .58s cubic-bezier(.2,.72,.22,1),filter .58s cubic-bezier(.2,.72,.22,1)!important}
+  .lightbox.is-opening{animation:lightboxFadeIn .22s ease-out both!important}
+  .lightbox.is-opening .lightbox-content{animation:lightboxContentIn .26s cubic-bezier(.2,.75,.25,1) both!important}
+  .gallery-grid .photo-card{animation:cardArrive .55s cubic-bezier(.2,.7,.2,1) both!important}
+}
