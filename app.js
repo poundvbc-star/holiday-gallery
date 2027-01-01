@@ -120,7 +120,7 @@
       ctx.setTransform(dpr,0,0,dpr,0,0);
     };
 
-    const particleTrailLength=36;
+    const particleTrailLength=isMobileLayout?36:48;
     const makeTail=(x,y)=>{
       const tailX=new Float32Array(particleTrailLength);
       const tailY=new Float32Array(particleTrailLength);
@@ -179,7 +179,7 @@
         vx:(Math.random()-.5)*.22,
         targetY,
         startTime:now,
-        flightDuration:isMobileLayout?1700:1250,
+        flightDuration:isMobileLayout?1500:1150,
         trail:[],
         age:0,
         colorIndex
@@ -241,7 +241,7 @@
             colorIndex:r.colorIndex
           });
           burst(r.x,r.y,r.colorIndex);
-          nextLaunchAt=now+(reducedMotion?4200:(isMobileLayout?350+Math.random()*800:900+Math.random()*1100));
+          nextLaunchAt=reducedMotion?now+4200:r.startTime+2400+Math.random()*600;
           rockets.splice(i,1);
         }
       }
