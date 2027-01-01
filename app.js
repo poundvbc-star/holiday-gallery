@@ -168,7 +168,7 @@
     // Keep launch zones well apart so consecutive bursts alternate across the hero.
     let nextSide='right';
     const launch=(side,now=performance.now())=>{
-      const x=width*(side==='left'?.08+Math.random()*.16:.76+Math.random()*.16);
+      const x=width*(side==='left'?.24+Math.random()*.14:.62+Math.random()*.14);
       const colorIndex=Math.floor(Math.random()*palette.length);
       // Use elapsed time instead of frame count so mobile refresh rates cannot speed up the rocket.
       const startY=height*(isMobileLayout?.92:.99);
