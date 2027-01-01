@@ -94,12 +94,14 @@
 
     const resize=()=>{
       const rect=hero.getBoundingClientRect();
-      // One backing pixel per CSS pixel keeps this full-width canvas inexpensive.
-      const dpr=Math.min(window.devicePixelRatio||1,1);
+      // Cap backing pixels on wide screens to reduce burst-time frame drops.
       width=Math.max(1,rect.width);
       height=Math.max(1,rect.height);
-      canvas.width=Math.round(width*dpr);
-      canvas.height=Math.round(height*dpr);
+      const pixelBudget=1450000;
+      const pixelScale=Math.min(1,Math.sqrt(pixelBudget/(width*height)));
+      const dpr=Math.min(window.devicePixelRatio||1,1)*pixelScale;
+      canvas.width=Math.max(1,Math.round(width*dpr));
+      canvas.height=Math.max(1,Math.round(height*dpr));
       canvas.style.width=width+'px';
       canvas.style.height=height+'px';
       ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -201,7 +203,7 @@
         p.x+=p.vx*dt;
         p.y+=p.vy*dt;
         p.vy+=.008*dt;
-        p.vx*=Math.pow(.994,dt);
+        p.vx*=1-(.006*dt);
         p.life-=p.decay*dt;
         if(p.life<=0)continue;
 
