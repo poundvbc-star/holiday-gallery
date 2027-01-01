@@ -6,6 +6,8 @@
   const countNode = $('photo-count');
   const resultNode = $('result-label');
   const searchInput = $('search-input');
+  const newAngleGrid = $('new-angle-grid');
+  const animClothesGrid = $('anim-clothes-grid');
   const emptyState = $('empty-state');
   const lightbox = $('lightbox');
   const lightboxImage = $('lightbox-image');
@@ -15,6 +17,7 @@
   const downloadStatus = $('download-status');
   let photos = [];
   let shown = [];
+  let gallerySections = { newAngle: [], animClothes: [] };
   let active = 0;
   let imageRequestId = 0;
   const imageCache = new Map();
@@ -499,7 +502,10 @@
     resultNode.innerHTML = `ALL PHOTOS <span>—</span> <b>${shown.length}</b>`;
     grid.innerHTML = '';
     emptyState.hidden = shown.length !== 0;
-    if (!shown.length) return;
+    if (!shown.length) {
+      renderCuratedSections();
+      return;
+    }
 
     const fragment = document.createDocumentFragment();
     shown.forEach((photo, index) => {
@@ -525,7 +531,7 @@
         frame.append(error);
       };
       const overlay = document.createElement('div'); overlay.className = 'photo-overlay';
-      const number = document.createElement('div'); number.className = 'photo-number'; number.textContent = String(index + 1).padStart(2, '0');
+      const number = document.createElement('div'); number.className = 'photo-number'; number.textContent = String(photo.originalIndex + 1).padStart(2, '0');
       const view = document.createElement('div'); view.className = 'view-symbol'; view.textContent = '↗';
       frame.append(image, overlay, number, view);
       const info = document.createElement('div'); info.className = 'photo-info';
@@ -539,6 +545,90 @@
       fragment.append(card);
     });
     grid.append(fragment);
+    renderCuratedSections();
+  }
+
+  function renderCuratedSection(target, photoNumbers) {
+    if (!target) return;
+    target.innerHTML = '';
+
+    const orderedNumbers = Array.isArray(photoNumbers)
+      ? photoNumbers.filter((number, index, list) =>
+          Number.isInteger(number) && number >= 1 && number <= photos.length && list.indexOf(number) === index)
+      : [];
+
+    if (!orderedNumbers.length) {
+      const empty = document.createElement('p');
+      empty.className = 'curated-empty';
+      empty.textContent = 'ยังไม่มีภาพในหมวดนี้';
+      target.append(empty);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    orderedNumbers.forEach(numberValue => {
+      const originalIndex = numberValue - 1;
+      const photo = photos[originalIndex];
+      const card = document.createElement('article');
+      card.className = 'photo-card curated-photo-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', `เปิดภาพหมายเลข ${numberValue}: ${getName(photo)}`);
+
+      const frame = document.createElement('div');
+      frame.className = 'photo-frame';
+      const image = document.createElement('img');
+      image.src = getThumb(photo);
+      image.alt = getName(photo);
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.draggable = false;
+      image.onerror = () => {
+        image.removeAttribute('src');
+        frame.classList.add('image-error');
+        const error = document.createElement('span');
+        error.className = 'photo-load-error';
+        error.textContent = 'ไม่สามารถโหลดภาพตัวอย่างได้';
+        frame.append(error);
+      };
+
+      const overlay = document.createElement('div');
+      overlay.className = 'photo-overlay';
+      const number = document.createElement('div');
+      number.className = 'photo-number';
+      number.textContent = String(numberValue).padStart(2, '0');
+      const view = document.createElement('div');
+      view.className = 'view-symbol';
+      view.textContent = '↗';
+      frame.append(image, overlay, number, view);
+
+      const info = document.createElement('div');
+      info.className = 'photo-info';
+      const name = document.createElement('div');
+      name.className = 'photo-name';
+      name.textContent = getName(photo);
+      const size = document.createElement('div');
+      size.className = 'photo-size';
+      size.textContent = formatSize(photo.bytes);
+      info.append(name, size);
+      card.append(frame, info);
+
+      const open = () => openLightbox(originalIndex);
+      card.addEventListener('click', open);
+      card.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          open();
+        }
+      });
+      fragment.append(card);
+    });
+    target.append(fragment);
+  }
+
+  function renderCuratedSections() {
+    renderCuratedSection(newAngleGrid, gallerySections.newAngle);
+    renderCuratedSection(animClothesGrid, gallerySections.animClothes);
   }
 
   // Keep a tiny rolling cache of neighboring previews so next/previous feels immediate.
@@ -730,6 +820,10 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       photos = Array.isArray(data.photos) ? data.photos.slice(0, 100) : [];
+      gallerySections = {
+        newAngle: Array.isArray(data.sections?.newAngle) ? data.sections.newAngle : [],
+        animClothes: Array.isArray(data.sections?.animClothes) ? data.sections.animClothes : []
+      };
       countNode.textContent = `${photos.length} PHOTOGRAPHS`;
       if (!photos.length) {
         grid.innerHTML = '';
