@@ -88,50 +88,64 @@
       'rgba(185,155,98,','rgba(166,83,82,',
       'rgba(73,102,83,','rgba(205,184,137,'
     ];
-    const fadeLevels=[.16,.40,.72];
-    const lineBuckets=Array.from({length:12},()=>[]);
-    const dotBuckets=Array.from({length:12},()=>[]);
+
+    // Reuse drawing buckets so every spark does not trigger its own canvas draw call.
+    const historyBuckets=Array.from({length:12},()=>[]);
+    const streakBuckets=Array.from({length:12},()=>[]);
+    const glowBuckets=Array.from({length:12},()=>[]);
+    const coreBuckets=Array.from({length:12},()=>[]);
+    const trailAlpha=[.12,.19,.27];
+    const streakAlpha=[.25,.40,.56];
+    const glowAlpha=[.07,.11,.16];
+    const coreAlpha=[.48,.66,.84];
 
     const resize=()=>{
       const rect=hero.getBoundingClientRect();
-      // Cap backing pixels on wide screens to reduce burst-time frame drops.
+      const dpr=Math.min(window.devicePixelRatio||1,1.4);
       width=Math.max(1,rect.width);
       height=Math.max(1,rect.height);
-      const pixelBudget=1450000;
-      const pixelScale=Math.min(1,Math.sqrt(pixelBudget/(width*height)));
-      const dpr=Math.min(window.devicePixelRatio||1,1)*pixelScale;
-      canvas.width=Math.max(1,Math.round(width*dpr));
-      canvas.height=Math.max(1,Math.round(height*dpr));
+      canvas.width=Math.round(width*dpr);
+      canvas.height=Math.round(height*dpr);
       canvas.style.width=width+'px';
       canvas.style.height=height+'px';
       ctx.setTransform(dpr,0,0,dpr,0,0);
     };
 
     const burst=(x,y,colorIndex)=>{
-      // Compact burst: the glow comes from motion and trails rather than heavy blur.
-      const count=25+Math.floor(Math.random()*5);
+      // Restore the fuller, brighter burst and longer-lived spark trails.
+      const count=54+Math.floor(Math.random()*13);
       for(let i=0;i<count;i++){
         const angle=Math.PI*2*i/count+(Math.random()-.5)*.12;
-        const speed=.78+Math.random()*1.12;
+        const speed=1.05+Math.random()*1.65;
+        const tailX=new Float32Array(8);
+        const tailY=new Float32Array(8);
+        tailX.fill(x);
+        tailY.fill(y);
         particles.push({
           x,y,px:x,py:y,
           vx:Math.cos(angle)*speed,
           vy:Math.sin(angle)*speed,
           life:1,
-          decay:.017+Math.random()*.006,
-          size:.7+Math.random()*.72,
-          colorIndex
+          decay:.009+Math.random()*.005,
+          size:.9+Math.random()*1.2,
+          colorIndex,tailX,tailY
         });
       }
-      for(let i=0;i<3;i++){
+      for(let i=0;i<9;i++){
         const angle=Math.random()*Math.PI*2;
-        const speed=.3+Math.random()*.55;
+        const speed=.4+Math.random()*.8;
+        const tailX=new Float32Array(8);
+        const tailY=new Float32Array(8);
+        tailX.fill(x);
+        tailY.fill(y);
         particles.push({
           x,y,px:x,py:y,
           vx:Math.cos(angle)*speed,
           vy:Math.sin(angle)*speed,
-          life:.72,decay:.022+Math.random()*.006,
-          size:.48+Math.random()*.35,colorIndex
+          life:.78,
+          decay:.012+Math.random()*.006,
+          size:.55+Math.random()*.65,
+          colorIndex,tailX,tailY
         });
       }
     };
@@ -141,23 +155,23 @@
       const colorIndex=Math.floor(Math.random()*palette.length);
       rockets.push({
         x,y:height*.9,
-        vx:(Math.random()-.5)*.18,
-        vy:-(4.2+Math.random()*.45),
-        targetY:height*(.30+Math.random()*.12),
+        vx:(Math.random()-.5)*.22,
+        vy:-(4.7+Math.random()*.8),
+        targetY:height*(.29+Math.random()*.13),
         trail:[],
         colorIndex
       });
     };
 
     const draw=now=>{
-      const dt=lastTime?Math.min(1.5,(now-lastTime)/16.67):1;
+      const dt=lastTime?Math.min(1.65,(now-lastTime)/16.67):1;
       lastTime=now;
       ctx.clearRect(0,0,width,height);
 
-      // Only one rocket at a time; bursts are never stacked on top of each other.
-      if(now>=nextLaunchAt&&rockets.length===0&&particles.length<34){
+      // Keep the previous launch rhythm and allow two rockets to be in flight.
+      if(now>=nextLaunchAt&&rockets.length<2){
         launch(Math.random()<.5?'left':'right');
-        nextLaunchAt=now+(reducedMotion?4300:2350+Math.random()*650);
+        nextLaunchAt=now+(reducedMotion?4200:1450+Math.random()*650);
       }
 
       for(let i=rockets.length-1;i>=0;i--){
@@ -165,7 +179,7 @@
         r.x+=r.vx*dt;
         r.y+=r.vy*dt;
         r.trail.push({x:r.x,y:r.y});
-        if(r.trail.length>18)r.trail.shift();
+        if(r.trail.length>27)r.trail.shift();
 
         if(r.trail.length>1){
           ctx.beginPath();
@@ -173,13 +187,16 @@
           for(let j=1;j<r.trail.length;j++)ctx.lineTo(r.trail[j].x,r.trail[j].y);
           ctx.lineCap='round';
           ctx.lineJoin='round';
-          ctx.lineWidth=1.05;
-          ctx.strokeStyle=palette[r.colorIndex]+'.25)';
+          ctx.lineWidth=2.4;
+          ctx.strokeStyle=palette[r.colorIndex]+'.07)';
+          ctx.stroke();
+          ctx.lineWidth=1.25;
+          ctx.strokeStyle=palette[r.colorIndex]+'.27)';
           ctx.stroke();
         }
         ctx.beginPath();
-        ctx.fillStyle=palette[r.colorIndex]+'.68)';
-        ctx.arc(r.x,r.y,1.25,0,Math.PI*2);
+        ctx.fillStyle=palette[r.colorIndex]+'.78)';
+        ctx.arc(r.x,r.y,1.7,0,Math.PI*2);
         ctx.fill();
 
         if(r.y<=r.targetY){
@@ -188,11 +205,11 @@
         }
       }
 
-      // Reuse small arrays and batch all sparks by color/fade level.
-      // This replaces dozens of individual canvas strokes and fills per frame.
       for(let i=0;i<12;i++){
-        lineBuckets[i].length=0;
-        dotBuckets[i].length=0;
+        historyBuckets[i].length=0;
+        streakBuckets[i].length=0;
+        glowBuckets[i].length=0;
+        coreBuckets[i].length=0;
       }
 
       let write=0;
@@ -202,50 +219,87 @@
         p.py=p.y;
         p.x+=p.vx*dt;
         p.y+=p.vy*dt;
-        p.vy+=.008*dt;
-        p.vx*=1-(.006*dt);
+        p.vy+=.012*dt;
+        p.vx*=Math.pow(.993,dt);
         p.life-=p.decay*dt;
         if(p.life<=0)continue;
 
+        p.tailX.copyWithin(0,1);
+        p.tailY.copyWithin(0,1);
+        p.tailX[7]=p.x;
+        p.tailY[7]=p.y;
         particles[write++]=p;
-        const fadeLevel=Math.min(2,Math.floor(p.life*3));
-        const group=p.colorIndex*3+fadeLevel;
-        lineBuckets[group].push(p.px,p.py,p.x,p.y);
-        dotBuckets[group].push(p.x,p.y,p.size*Math.max(.25,p.life));
+
+        const fade=Math.min(2,Math.floor(p.life*3));
+        const group=p.colorIndex*3+fade;
+        const history=historyBuckets[group];
+        for(let j=1;j<8;j++){
+          history.push(p.tailX[j-1],p.tailY[j-1],p.tailX[j],p.tailY[j]);
+        }
+        streakBuckets[group].push(p.px,p.py,p.x,p.y);
+        glowBuckets[group].push(p.x,p.y,p.size*2.5);
+        coreBuckets[group].push(p.x,p.y,p.size*Math.max(.25,p.life));
       }
       particles.length=write;
 
+      // Draw trails, streaks and glow in batches: same visual richness, far fewer draw calls.
       for(let group=0;group<12;group++){
-        const lines=lineBuckets[group];
-        const dots=dotBuckets[group];
-        if(!lines.length&&!dots.length)continue;
+        const history=historyBuckets[group];
+        const streaks=streakBuckets[group];
+        const glows=glowBuckets[group];
+        const cores=coreBuckets[group];
+        if(!history.length&&!streaks.length&&!glows.length&&!cores.length)continue;
         const colorIndex=Math.floor(group/3);
-        const fadeLevel=group%3;
-        ctx.globalAlpha=fadeLevels[fadeLevel];
-        ctx.strokeStyle=palette[colorIndex]+'1)';
-        ctx.fillStyle=palette[colorIndex]+'1)';
-        ctx.lineWidth=.85;
-        ctx.lineCap='round';
+        const fade=group%3;
 
-        if(lines.length){
+        if(glows.length){
           ctx.beginPath();
-          for(let i=0;i<lines.length;i+=4){
-            ctx.moveTo(lines[i],lines[i+1]);
-            ctx.lineTo(lines[i+2],lines[i+3]);
-          }
-          ctx.stroke();
-        }
-        if(dots.length){
-          ctx.beginPath();
-          for(let i=0;i<dots.length;i+=3){
-            const x=dots[i],y=dots[i+1],radius=dots[i+2];
+          for(let i=0;i<glows.length;i+=3){
+            const x=glows[i],y=glows[i+1],radius=glows[i+2];
             ctx.moveTo(x+radius,y);
             ctx.arc(x,y,radius,0,Math.PI*2);
           }
+          ctx.fillStyle=palette[colorIndex]+glowAlpha[fade]+')';
+          ctx.fill();
+        }
+
+        if(history.length){
+          ctx.beginPath();
+          for(let i=0;i<history.length;i+=4){
+            ctx.moveTo(history[i],history[i+1]);
+            ctx.lineTo(history[i+2],history[i+3]);
+          }
+          ctx.lineCap='round';
+          ctx.lineJoin='round';
+          ctx.lineWidth=1.15;
+          ctx.strokeStyle=palette[colorIndex]+trailAlpha[fade]+')';
+          ctx.stroke();
+        }
+
+        if(streaks.length){
+          ctx.beginPath();
+          for(let i=0;i<streaks.length;i+=4){
+            ctx.moveTo(streaks[i],streaks[i+1]);
+            ctx.lineTo(streaks[i+2],streaks[i+3]);
+          }
+          ctx.lineCap='round';
+          ctx.lineWidth=1.25;
+          ctx.strokeStyle=palette[colorIndex]+streakAlpha[fade]+')';
+          ctx.stroke();
+        }
+
+        if(cores.length){
+          ctx.beginPath();
+          for(let i=0;i<cores.length;i+=3){
+            const x=cores[i],y=cores[i+1],radius=cores[i+2];
+            ctx.moveTo(x+radius,y);
+            ctx.arc(x,y,radius,0,Math.PI*2);
+          }
+          ctx.fillStyle=palette[colorIndex]+coreAlpha[fade]+')';
           ctx.fill();
         }
       }
-      ctx.globalAlpha=1;
+
       raf=requestAnimationFrame(draw);
     };
 
@@ -258,7 +312,9 @@
     }
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){
-        cancelAnimationFrame(raf);raf=0;lastTime=0;
+        cancelAnimationFrame(raf);
+        raf=0;
+        lastTime=0;
       }else if(!raf){
         nextLaunchAt=performance.now()+180;
         raf=requestAnimationFrame(draw);
