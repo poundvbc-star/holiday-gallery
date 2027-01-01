@@ -184,6 +184,8 @@
         age:0,
         colorIndex
       });
+      // Schedule the next launch from this rocket's launch time, not from its burst.
+      nextLaunchAt=now+(reducedMotion?4200:(isMobileLayout?2000+Math.random()*500:1600+Math.random()*400));
     };
 
     const draw=now=>{
@@ -191,9 +193,9 @@
       lastTime=now;
       ctx.clearRect(0,0,width,height);
 
-      // One rocket at a time; the full 2–3 second pause starts after each burst.
+      // Keep one rising rocket at a time; launch cadence is timed from the previous launch.
       if(now>=nextLaunchAt&&rockets.length===0){
-        launch(nextSide);
+        launch(nextSide,now);
         nextSide=nextSide==='left'?'right':'left';
       }
 
@@ -241,7 +243,6 @@
             colorIndex:r.colorIndex
           });
           burst(r.x,r.y,r.colorIndex);
-          nextLaunchAt=reducedMotion?now+4200:r.startTime+2400+Math.random()*600;
           rockets.splice(i,1);
         }
       }
@@ -438,13 +439,11 @@
         raf=0;
         lastTime=0;
       }else if(!raf){
-        nextLaunchAt=performance.now()+180;
         raf=requestAnimationFrame(draw);
       }
     });
     launch('left');
     nextSide='right';
-    nextLaunchAt=0;
     raf=requestAnimationFrame(draw);
   }
   initFireworks();
