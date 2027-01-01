@@ -145,6 +145,8 @@
           tailX:tail.tailX,tailY:tail.tailY
         });
       }
+      // A few finer champagne/berry accents add depth without adding many particles.
+      const accentIndex=(colorIndex+1)%palette.length;
       for(let i=0;i<9;i++){
         const angle=Math.random()*Math.PI*2;
         const speed=.4+Math.random()*.8;
@@ -156,7 +158,7 @@
           life:.82,
           decay:.009+Math.random()*.004,
           size:.55+Math.random()*.65,
-          colorIndex,
+          colorIndex:accentIndex,
           tailX:tail.tailX,tailY:tail.tailY
         });
       }
@@ -202,7 +204,7 @@
         r.x+=r.vx*dt;
         r.y+=r.vy*dt;
         r.trail.push({x:r.x,y:r.y});
-        if(r.trail.length>60)r.trail.shift();
+        if(r.trail.length>72)r.trail.shift();
         rocketFade=Math.min(1,r.age/10);
 
         // Build six finely graded segments: faint at the tail, crisp near the tip.
@@ -356,6 +358,7 @@
         }
 
         if(history.length){
+          // Soft underglow plus a fine bright filament gives each spark a polished tail.
           ctx.beginPath();
           for(let i=0;i<history.length;i+=4){
             ctx.moveTo(history[i],history[i+1]);
@@ -363,8 +366,19 @@
           }
           ctx.lineCap='round';
           ctx.lineJoin='round';
-          ctx.lineWidth=1.35;
+          ctx.lineWidth=3.0;
+          ctx.strokeStyle=palette[colorIndex]+'.10)';
+          ctx.globalAlpha=.72;
+          ctx.stroke();
+
+          ctx.beginPath();
+          for(let i=0;i<history.length;i+=4){
+            ctx.moveTo(history[i],history[i+1]);
+            ctx.lineTo(history[i+2],history[i+3]);
+          }
+          ctx.lineWidth=1.45;
           ctx.strokeStyle=palette[colorIndex]+trailAlpha[fade]+')';
+          ctx.globalAlpha=1;
           ctx.stroke();
         }
 
