@@ -73,7 +73,7 @@
   }
   initCursorEffect();
 
-  // Lightweight New Year fireworks: smooth motion with softer, restrained bursts.
+  // Batched New Year fireworks: fewer draw calls to prevent frame drops on burst.
   function initFireworks() {
     const canvas=document.querySelector('.fireworks-canvas');
     const hero=document.querySelector('.hero');
@@ -84,12 +84,18 @@
     let width=0,height=0,raf=0,nextLaunchAt=0,lastTime=0;
     const particles=[],rockets=[];
     const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const palette=['rgba(185,155,98,','rgba(166,83,82,','rgba(73,102,83,','rgba(205,184,137,'];
+    const palette=[
+      'rgba(185,155,98,','rgba(166,83,82,',
+      'rgba(73,102,83,','rgba(205,184,137,'
+    ];
+    const fadeLevels=[.16,.40,.72];
+    const lineBuckets=Array.from({length:12},()=>[]);
+    const dotBuckets=Array.from({length:12},()=>[]);
 
     const resize=()=>{
       const rect=hero.getBoundingClientRect();
-      // A modest backing resolution keeps the large desktop canvas light to render.
-      const dpr=Math.min(window.devicePixelRatio||1,1.4);
+      // One backing pixel per CSS pixel keeps this full-width canvas inexpensive.
+      const dpr=Math.min(window.devicePixelRatio||1,1);
       width=Math.max(1,rect.width);
       height=Math.max(1,rect.height);
       canvas.width=Math.round(width*dpr);
@@ -99,31 +105,31 @@
       ctx.setTransform(dpr,0,0,dpr,0,0);
     };
 
-    const burst=(x,y,color,colorIndex)=>{
-      // Fewer, finer sparks: the burst stays elegant without a heavy flash.
-      const count=39+Math.floor(Math.random()*7);
+    const burst=(x,y,colorIndex)=>{
+      // Compact burst: the glow comes from motion and trails rather than heavy blur.
+      const count=25+Math.floor(Math.random()*5);
       for(let i=0;i<count;i++){
-        const angle=Math.PI*2*i/count+(Math.random()-.5)*.1;
-        const speed=.9+Math.random()*1.45;
+        const angle=Math.PI*2*i/count+(Math.random()-.5)*.12;
+        const speed=.78+Math.random()*1.12;
         particles.push({
           x,y,px:x,py:y,
           vx:Math.cos(angle)*speed,
           vy:Math.sin(angle)*speed,
           life:1,
-          decay:.014+Math.random()*.006,
-          size:.75+Math.random()*.85,
-          color,colorIndex
+          decay:.017+Math.random()*.006,
+          size:.7+Math.random()*.72,
+          colorIndex
         });
       }
-      for(let i=0;i<5;i++){
+      for(let i=0;i<3;i++){
         const angle=Math.random()*Math.PI*2;
-        const speed=.35+Math.random()*.65;
+        const speed=.3+Math.random()*.55;
         particles.push({
           x,y,px:x,py:y,
           vx:Math.cos(angle)*speed,
           vy:Math.sin(angle)*speed,
-          life:.72,decay:.02+Math.random()*.006,
-          size:.5+Math.random()*.45,color,colorIndex
+          life:.72,decay:.022+Math.random()*.006,
+          size:.48+Math.random()*.35,colorIndex
         });
       }
     };
@@ -133,32 +139,31 @@
       const colorIndex=Math.floor(Math.random()*palette.length);
       rockets.push({
         x,y:height*.9,
-        vx:(Math.random()-.5)*.2,
-        vy:-(4.4+Math.random()*.55),
+        vx:(Math.random()-.5)*.18,
+        vy:-(4.2+Math.random()*.45),
         targetY:height*(.30+Math.random()*.12),
         trail:[],
-        color:palette[colorIndex],
         colorIndex
       });
     };
 
     const draw=now=>{
-      const dt=lastTime?Math.min(1.75,(now-lastTime)/16.67):1;
+      const dt=lastTime?Math.min(1.5,(now-lastTime)/16.67):1;
       lastTime=now;
       ctx.clearRect(0,0,width,height);
 
-      if(now>=nextLaunchAt&&rockets.length<2){
+      // Only one rocket at a time; bursts are never stacked on top of each other.
+      if(now>=nextLaunchAt&&rockets.length===0&&particles.length<34){
         launch(Math.random()<.5?'left':'right');
-        nextLaunchAt=now+(reducedMotion?4200:1550+Math.random()*700);
+        nextLaunchAt=now+(reducedMotion?4300:2350+Math.random()*650);
       }
 
-      // Each rocket trail is drawn as one path instead of many tiny strokes.
       for(let i=rockets.length-1;i>=0;i--){
         const r=rockets[i];
         r.x+=r.vx*dt;
         r.y+=r.vy*dt;
         r.trail.push({x:r.x,y:r.y});
-        if(r.trail.length>20)r.trail.shift();
+        if(r.trail.length>18)r.trail.shift();
 
         if(r.trail.length>1){
           ctx.beginPath();
@@ -166,47 +171,79 @@
           for(let j=1;j<r.trail.length;j++)ctx.lineTo(r.trail[j].x,r.trail[j].y);
           ctx.lineCap='round';
           ctx.lineJoin='round';
-          ctx.lineWidth=1.15;
-          ctx.strokeStyle=r.color+'.25)';
+          ctx.lineWidth=1.05;
+          ctx.strokeStyle=palette[r.colorIndex]+'.25)';
           ctx.stroke();
         }
         ctx.beginPath();
-        ctx.fillStyle=r.color+'.72)';
-        ctx.arc(r.x,r.y,1.35,0,Math.PI*2);
+        ctx.fillStyle=palette[r.colorIndex]+'.68)';
+        ctx.arc(r.x,r.y,1.25,0,Math.PI*2);
         ctx.fill();
 
         if(r.y<=r.targetY){
-          burst(r.x,r.y,r.color,r.colorIndex);
+          burst(r.x,r.y,r.colorIndex);
           rockets.splice(i,1);
         }
       }
 
-      // Short, low-opacity filaments fade naturally behind each spark.
-      // No per-particle shadow blur: this is the main rendering-cost reduction.
-      for(let i=particles.length-1;i>=0;i--){
-        const p=particles[i];
-        p.px=p.x;p.py=p.y;
-        p.x+=p.vx*dt;
-        p.y+=p.vy*dt;
-        p.vy+=.009*dt;
-        p.vx*=Math.pow(.994,dt);
-        p.life-=p.decay*dt;
-        if(p.life<=0){particles.splice(i,1);continue;}
-
-        ctx.beginPath();
-        ctx.moveTo(p.px,p.py);
-        ctx.lineTo(p.x,p.y);
-        ctx.lineCap='round';
-        ctx.lineWidth=Math.max(.45,p.size*.65);
-        ctx.strokeStyle=p.color+Math.max(0,p.life*.24)+')';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.fillStyle=p.color+Math.max(0,p.life*p.life*.78)+')';
-        ctx.arc(p.x,p.y,p.size*Math.max(.25,p.life),0,Math.PI*2);
-        ctx.fill();
+      // Reuse small arrays and batch all sparks by color/fade level.
+      // This replaces dozens of individual canvas strokes and fills per frame.
+      for(let i=0;i<12;i++){
+        lineBuckets[i].length=0;
+        dotBuckets[i].length=0;
       }
 
+      let write=0;
+      for(let read=0;read<particles.length;read++){
+        const p=particles[read];
+        p.px=p.x;
+        p.py=p.y;
+        p.x+=p.vx*dt;
+        p.y+=p.vy*dt;
+        p.vy+=.008*dt;
+        p.vx*=Math.pow(.994,dt);
+        p.life-=p.decay*dt;
+        if(p.life<=0)continue;
+
+        particles[write++]=p;
+        const fadeLevel=Math.min(2,Math.floor(p.life*3));
+        const group=p.colorIndex*3+fadeLevel;
+        lineBuckets[group].push(p.px,p.py,p.x,p.y);
+        dotBuckets[group].push(p.x,p.y,p.size*Math.max(.25,p.life));
+      }
+      particles.length=write;
+
+      for(let group=0;group<12;group++){
+        const lines=lineBuckets[group];
+        const dots=dotBuckets[group];
+        if(!lines.length&&!dots.length)continue;
+        const colorIndex=Math.floor(group/3);
+        const fadeLevel=group%3;
+        ctx.globalAlpha=fadeLevels[fadeLevel];
+        ctx.strokeStyle=palette[colorIndex]+'1)';
+        ctx.fillStyle=palette[colorIndex]+'1)';
+        ctx.lineWidth=.85;
+        ctx.lineCap='round';
+
+        if(lines.length){
+          ctx.beginPath();
+          for(let i=0;i<lines.length;i+=4){
+            ctx.moveTo(lines[i],lines[i+1]);
+            ctx.lineTo(lines[i+2],lines[i+3]);
+          }
+          ctx.stroke();
+        }
+        if(dots.length){
+          ctx.beginPath();
+          for(let i=0;i<dots.length;i+=3){
+            const x=dots[i],y=dots[i+1],radius=dots[i+2];
+            ctx.moveTo(x+radius,y);
+            ctx.arc(x,y,radius,0,Math.PI*2);
+          }
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha=1;
       raf=requestAnimationFrame(draw);
     };
 
