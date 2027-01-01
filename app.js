@@ -16,7 +16,10 @@
   let photos = [];
   let shown = [];
   let active = 0;
+  let imageRequestId = 0;
+  const imageCache = new Map();
   const imageWrap = document.querySelector('.lightbox-image-wrap');
+  const imageLoading = $('image-loading');
   const zoomValue = $('zoom-value');
   let zoom = 1, panX = 0, panY = 0;
   let pointers = new Map(), dragStart = null, pinchStart = null, swipeStart = null;
@@ -196,36 +199,114 @@
     grid.append(fragment);
   }
 
-  function openLightbox(index) {
-    active = index;
-    const photo = photos[active];
+  // Keep a tiny rolling cache of neighboring previews so next/previous feels immediate.
+  function preloadImage(url, priority = 'low') {
+    if (!url) return Promise.reject(new Error('Missing image URL'));
+    if (imageCache.has(url)) return imageCache.get(url);
+    const image = new Image();
+    image.decoding = 'async';
+    if ('fetchPriority' in image) image.fetchPriority = priority;
+    const promise = new Promise((resolve, reject) => {
+      let settled = false;
+      const done = async () => {
+        if (settled) return;
+        settled = true;
+        try { if (typeof image.decode === 'function') await image.decode(); } catch (_) {}
+        resolve(image);
+      };
+      image.onload = done;
+      image.onerror = () => {
+        if (settled) return;
+        settled = true;
+        imageCache.delete(url);
+        reject(new Error('Image failed to load'));
+      };
+      image.src = url;
+      if (image.complete && image.naturalWidth > 0) done();
+    });
+    imageCache.set(url, promise);
+    // Retain only the current image and a few nearby images.
+    while (imageCache.size > 5) imageCache.delete(imageCache.keys().next().value);
+    return promise;
+  }
+
+  function preloadNeighbors(index) {
+    [-1, 1].forEach(step => {
+      const neighbor = (index + step + photos.length) % photos.length;
+      const url = getPreview(photos[neighbor]);
+      preloadImage(url, 'low').catch(() => {});
+    });
+  }
+
+  function updateLightboxDetails(index) {
+    const photo = photos[index];
     if (!photo) return;
-    resetZoom();
-    lightboxImage.src = getPreview(photo);
-    lightboxImage.alt = getName(photo);
     lightboxTitle.textContent = getName(photo);
-    lightboxIndex.textContent = `${String(active + 1).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`;
+    lightboxIndex.textContent = `${String(index + 1).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`;
     downloadButton.href = getDownload(photo);
     downloadButton.title = 'ดาวน์โหลดไฟล์ต้นฉบับจาก Google Drive';
     downloadStatus.textContent = 'ภาพตัวอย่างแสดงเพื่อเปิดดูเร็วขึ้น ปุ่มดาวน์โหลดจะเปิดไฟล์ต้นฉบับ';
+  }
+
+  async function displayPhoto(index) {
+    active = index;
+    const photo = photos[active];
+    if (!photo) return;
+    const requestId = ++imageRequestId;
+    const url = getPreview(photo);
+
+    resetZoom();
+    updateLightboxDetails(active);
+    imageWrap.classList.remove('is-ready', 'is-error');
+    imageWrap.classList.add('is-loading');
+    imageLoading.setAttribute('aria-label', 'กำลังโหลดภาพ ' + getName(photo));
+    imageLoading.querySelector('.loading-label').textContent = 'LOADING IMAGE';
+
+    try {
+      await preloadImage(url, 'high');
+      if (requestId !== imageRequestId || lightbox.hidden) return;
+      lightboxImage.src = url;
+      lightboxImage.alt = getName(photo);
+      // Let the browser paint the loading dots before fading the decoded image in.
+      requestAnimationFrame(() => {
+        if (requestId !== imageRequestId) return;
+        imageWrap.classList.remove('is-loading');
+        imageWrap.classList.add('is-ready');
+      });
+      preloadNeighbors(active);
+    } catch (_) {
+      if (requestId !== imageRequestId) return;
+      imageWrap.classList.remove('is-loading');
+      imageWrap.classList.add('is-error');
+      imageLoading.querySelector('.loading-label').textContent = 'ไม่สามารถโหลดภาพนี้ได้ ลองกดภาพถัดไป';
+    }
+  }
+
+  function openLightbox(index) {
     lightbox.hidden = false;
     lightbox.classList.remove('is-opening');
     void lightbox.offsetWidth;
     lightbox.classList.add('is-opening');
     document.body.classList.add('modal-open');
+    displayPhoto(index);
     $('close-lightbox').focus();
   }
 
   function closeLightbox() {
+    imageRequestId++;
     lightbox.hidden = true;
     lightbox.classList.remove('is-opening');
+    imageWrap.classList.remove('is-loading', 'is-ready', 'is-error');
     document.body.classList.remove('modal-open');
     lightboxImage.removeAttribute('src');
     resetZoom();
   }
+
   function move(step) {
     if (!photos.length) return;
-    openLightbox((active + step + photos.length) % photos.length);
+    const next = (active + step + photos.length) % photos.length;
+    // Update the index and show the loading state immediately; image decoding happens separately.
+    displayPhoto(next);
   }
 
   $('zoom-in').addEventListener('click', () => setZoom(zoom + .25));
