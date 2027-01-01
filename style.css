@@ -261,7 +261,7 @@ body.modal-open{overflow:hidden}
 /* New Year fireworks — occasional, lightweight bursts inside the hero */
 .hero .fireworks-canvas{
   position:absolute;inset:0;width:100%;height:100%;z-index:0;
-  pointer-events:none;opacity:.78;
+  display:block!important;pointer-events:none;opacity:.92;
 }
 .hero-kicker,.hero h1,.hero-copy,.hero-meta,.explore-link{position:relative;z-index:1}
 .hero-decoration{z-index:1}
@@ -311,7 +311,6 @@ body.modal-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .lightbox.is-opening,.lightbox.is-opening .lightbox-content{animation:none!important}
   .lightbox-image-wrap img{transition:none!important}
-  .hero .fireworks-canvas{display:none}
 }
 
 
