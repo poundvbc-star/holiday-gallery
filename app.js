@@ -82,22 +82,26 @@
     if(!ctx)return;
 
     let width=0,height=0,raf=0,nextLaunchAt=0,lastTime=0;
-    const particles=[],rockets=[];
+    const particles=[],rockets=[],burstTrails=[];
     const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const palette=[
       'rgba(185,155,98,','rgba(166,83,82,',
       'rgba(73,102,83,','rgba(205,184,137,'
     ];
 
-    // Reuse drawing buckets so every spark does not trigger its own canvas draw call.
-    const historyBuckets=Array.from({length:12},()=>[]);
-    const streakBuckets=Array.from({length:12},()=>[]);
-    const glowBuckets=Array.from({length:12},()=>[]);
-    const coreBuckets=Array.from({length:12},()=>[]);
-    const trailAlpha=[.12,.19,.27];
-    const streakAlpha=[.25,.40,.56];
-    const glowAlpha=[.07,.11,.16];
-    const coreAlpha=[.48,.66,.84];
+    // Batched line and glow buffers keep the richer fireworks inexpensive to draw.
+    const rocketGlowBuckets=Array.from({length:12},()=>[]);
+    const rocketLineBuckets=Array.from({length:12},()=>[]);
+    const historyBuckets=Array.from({length:20},()=>[]);
+    const streakBuckets=Array.from({length:20},()=>[]);
+    const glowBuckets=Array.from({length:20},()=>[]);
+    const coreBuckets=Array.from({length:20},()=>[]);
+    const rocketGlowAlpha=[.36,.62,.9];
+    const rocketLineAlpha=[.12,.25,.48];
+    const trailAlpha=[.025,.05,.085,.15,.25];
+    const streakAlpha=[.07,.13,.22,.36,.54];
+    const glowAlpha=[.012,.025,.045,.08,.13];
+    const coreAlpha=[.16,.28,.43,.64,.86];
 
     const resize=()=>{
       const rect=hero.getBoundingClientRect();
@@ -111,41 +115,45 @@
       ctx.setTransform(dpr,0,0,dpr,0,0);
     };
 
+    const makeTail=(x,y)=>{
+      const tailX=new Float32Array(14);
+      const tailY=new Float32Array(14);
+      tailX.fill(x);
+      tailY.fill(y);
+      return {tailX,tailY};
+    };
+
     const burst=(x,y,colorIndex)=>{
-      // Restore the fuller, brighter burst and longer-lived spark trails.
+      // Full circular burst; sparks linger longer and leave smooth trailing filaments.
       const count=54+Math.floor(Math.random()*13);
       for(let i=0;i<count;i++){
         const angle=Math.PI*2*i/count+(Math.random()-.5)*.12;
         const speed=1.05+Math.random()*1.65;
-        const tailX=new Float32Array(8);
-        const tailY=new Float32Array(8);
-        tailX.fill(x);
-        tailY.fill(y);
+        const tail=makeTail(x,y);
         particles.push({
           x,y,px:x,py:y,
           vx:Math.cos(angle)*speed,
           vy:Math.sin(angle)*speed,
           life:1,
-          decay:.009+Math.random()*.005,
+          decay:.0075+Math.random()*.0035,
           size:.9+Math.random()*1.2,
-          colorIndex,tailX,tailY
+          colorIndex,
+          tailX:tail.tailX,tailY:tail.tailY
         });
       }
       for(let i=0;i<9;i++){
         const angle=Math.random()*Math.PI*2;
         const speed=.4+Math.random()*.8;
-        const tailX=new Float32Array(8);
-        const tailY=new Float32Array(8);
-        tailX.fill(x);
-        tailY.fill(y);
+        const tail=makeTail(x,y);
         particles.push({
           x,y,px:x,py:y,
           vx:Math.cos(angle)*speed,
           vy:Math.sin(angle)*speed,
-          life:.78,
-          decay:.012+Math.random()*.006,
+          life:.82,
+          decay:.009+Math.random()*.004,
           size:.55+Math.random()*.65,
-          colorIndex,tailX,tailY
+          colorIndex,
+          tailX:tail.tailX,tailY:tail.tailY
         });
       }
     };
@@ -168,10 +176,15 @@
       lastTime=now;
       ctx.clearRect(0,0,width,height);
 
-      // Keep the previous launch rhythm and allow two rockets to be in flight.
-      if(now>=nextLaunchAt&&rockets.length<2){
+      // A little more frequent, with a hard cap of three rockets in flight.
+      if(now>=nextLaunchAt&&rockets.length<3){
         launch(Math.random()<.5?'left':'right');
-        nextLaunchAt=now+(reducedMotion?4200:1450+Math.random()*650);
+        nextLaunchAt=now+(reducedMotion?4200:850+Math.random()*350);
+      }
+
+      for(let i=0;i<12;i++){
+        rocketGlowBuckets[i].length=0;
+        rocketLineBuckets[i].length=0;
       }
 
       for(let i=rockets.length-1;i>=0;i--){
@@ -179,33 +192,93 @@
         r.x+=r.vx*dt;
         r.y+=r.vy*dt;
         r.trail.push({x:r.x,y:r.y});
-        if(r.trail.length>27)r.trail.shift();
+        if(r.trail.length>46)r.trail.shift();
 
-        if(r.trail.length>1){
-          ctx.beginPath();
-          ctx.moveTo(r.trail[0].x,r.trail[0].y);
-          for(let j=1;j<r.trail.length;j++)ctx.lineTo(r.trail[j].x,r.trail[j].y);
-          ctx.lineCap='round';
-          ctx.lineJoin='round';
-          ctx.lineWidth=2.4;
-          ctx.strokeStyle=palette[r.colorIndex]+'.07)';
-          ctx.stroke();
-          ctx.lineWidth=1.25;
-          ctx.strokeStyle=palette[r.colorIndex]+'.27)';
-          ctx.stroke();
+        // Separate the long dim tail from the bright section nearest the rocket.
+        for(let j=1;j<r.trail.length;j++){
+          const strength=j/(r.trail.length-1);
+          const level=strength<.34?0:(strength<.68?1:2);
+          const group=r.colorIndex*3+level;
+          const a=r.trail[j-1],b=r.trail[j];
+          rocketGlowBuckets[group].push(a.x,a.y,b.x,b.y);
+          rocketLineBuckets[group].push(a.x,a.y,b.x,b.y);
         }
-        ctx.beginPath();
-        ctx.fillStyle=palette[r.colorIndex]+'.78)';
-        ctx.arc(r.x,r.y,1.7,0,Math.PI*2);
-        ctx.fill();
 
         if(r.y<=r.targetY){
+          // Keep the rising trail after the burst, then fade it away gently.
+          burstTrails.push({
+            points:r.trail.slice(),
+            life:1,
+            decay:.012,
+            colorIndex:r.colorIndex
+          });
           burst(r.x,r.y,r.colorIndex);
           rockets.splice(i,1);
         }
       }
 
-      for(let i=0;i<12;i++){
+      for(let group=0;group<12;group++){
+        const glow=rocketGlowBuckets[group];
+        const lines=rocketLineBuckets[group];
+        if(!glow.length)continue;
+        const colorIndex=Math.floor(group/3);
+        const level=group%3;
+
+        ctx.beginPath();
+        for(let i=0;i<glow.length;i+=4){
+          ctx.moveTo(glow[i],glow[i+1]);
+          ctx.lineTo(glow[i+2],glow[i+3]);
+        }
+        ctx.lineCap='round';
+        ctx.lineJoin='round';
+        ctx.lineWidth=[3.8,3.0,2.2][level];
+        ctx.strokeStyle=palette[colorIndex]+'.12)';
+        ctx.globalAlpha=rocketGlowAlpha[level];
+        ctx.stroke();
+
+        ctx.beginPath();
+        for(let i=0;i<lines.length;i+=4){
+          ctx.moveTo(lines[i],lines[i+1]);
+          ctx.lineTo(lines[i+2],lines[i+3]);
+        }
+        ctx.lineWidth=[1.0,1.35,1.75][level];
+        ctx.strokeStyle=palette[colorIndex]+'.62)';
+        ctx.globalAlpha=rocketLineAlpha[level];
+        ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+
+      // Fading copies let the launch trail remain visible briefly after the explosion.
+      let trailWrite=0;
+      for(let read=0;read<burstTrails.length;read++){
+        const t=burstTrails[read];
+        t.life-=t.decay*dt;
+        if(t.life<=0)continue;
+        burstTrails[trailWrite++]=t;
+        if(t.points.length<2)continue;
+
+        ctx.beginPath();
+        ctx.moveTo(t.points[0].x,t.points[0].y);
+        for(let j=1;j<t.points.length;j++)ctx.lineTo(t.points[j].x,t.points[j].y);
+        ctx.lineCap='round';
+        ctx.lineJoin='round';
+        ctx.lineWidth=3.2;
+        ctx.strokeStyle=palette[t.colorIndex]+'.12)';
+        ctx.globalAlpha=t.life*.42;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(t.points[0].x,t.points[0].y);
+        for(let j=1;j<t.points.length;j++)ctx.lineTo(t.points[j].x,t.points[j].y);
+        ctx.lineWidth=1.25;
+        ctx.strokeStyle=palette[t.colorIndex]+'.58)';
+        ctx.globalAlpha=t.life*.58;
+        ctx.stroke();
+      }
+      burstTrails.length=trailWrite;
+      ctx.globalAlpha=1;
+
+      for(let i=0;i<20;i++){
         historyBuckets[i].length=0;
         streakBuckets[i].length=0;
         glowBuckets[i].length=0;
@@ -226,31 +299,31 @@
 
         p.tailX.copyWithin(0,1);
         p.tailY.copyWithin(0,1);
-        p.tailX[7]=p.x;
-        p.tailY[7]=p.y;
+        p.tailX[13]=p.x;
+        p.tailY[13]=p.y;
         particles[write++]=p;
 
-        const fade=Math.min(2,Math.floor(p.life*3));
-        const group=p.colorIndex*3+fade;
+        const fade=Math.min(4,Math.floor(p.life*5));
+        const group=p.colorIndex*5+fade;
         const history=historyBuckets[group];
-        for(let j=1;j<8;j++){
+        for(let j=1;j<14;j++){
           history.push(p.tailX[j-1],p.tailY[j-1],p.tailX[j],p.tailY[j]);
         }
         streakBuckets[group].push(p.px,p.py,p.x,p.y);
-        glowBuckets[group].push(p.x,p.y,p.size*2.5);
+        glowBuckets[group].push(p.x,p.y,p.size*2.4);
         coreBuckets[group].push(p.x,p.y,p.size*Math.max(.25,p.life));
       }
       particles.length=write;
 
-      // Draw trails, streaks and glow in batches: same visual richness, far fewer draw calls.
-      for(let group=0;group<12;group++){
+      // Batched trails, soft glow and bright cores fade in several gentle steps.
+      for(let group=0;group<20;group++){
         const history=historyBuckets[group];
         const streaks=streakBuckets[group];
         const glows=glowBuckets[group];
         const cores=coreBuckets[group];
         if(!history.length&&!streaks.length&&!glows.length&&!cores.length)continue;
-        const colorIndex=Math.floor(group/3);
-        const fade=group%3;
+        const colorIndex=Math.floor(group/5);
+        const fade=group%5;
 
         if(glows.length){
           ctx.beginPath();
@@ -271,7 +344,7 @@
           }
           ctx.lineCap='round';
           ctx.lineJoin='round';
-          ctx.lineWidth=1.15;
+          ctx.lineWidth=1.35;
           ctx.strokeStyle=palette[colorIndex]+trailAlpha[fade]+')';
           ctx.stroke();
         }
@@ -283,7 +356,7 @@
             ctx.lineTo(streaks[i+2],streaks[i+3]);
           }
           ctx.lineCap='round';
-          ctx.lineWidth=1.25;
+          ctx.lineWidth=1.35;
           ctx.strokeStyle=palette[colorIndex]+streakAlpha[fade]+')';
           ctx.stroke();
         }
@@ -321,7 +394,7 @@
       }
     });
     launch('left');
-    nextLaunchAt=performance.now()+900;
+    nextLaunchAt=performance.now()+650;
     raf=requestAnimationFrame(draw);
   }
   initFireworks();
