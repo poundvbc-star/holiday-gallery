@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=holiday-final5" />
+  <link rel="stylesheet" href="style.css?v=holiday-final6" />
   <script src="config.js"></script>
-  <script defer src="app.js?v=holiday-final5"></script>
+  <script defer src="app.js?v=holiday-final6"></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -82,7 +82,7 @@
 
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="ดูภาพขนาดใหญ่" hidden>
     <button class="lightbox-close" id="close-lightbox" aria-label="ปิด">×</button>
-    <button class="lightbox-arrow prev" id="prev-photo" aria-label="ภาพก่อนหน้า">‹</button>
+    <button type="button" class="lightbox-arrow prev" id="prev-photo" aria-label="ภาพก่อนหน้า">‹</button>
     <div class="zoom-toolbar" aria-label="เครื่องมือซูมภาพ">
       <button type="button" id="zoom-out" aria-label="ซูมออก">−</button>
       <span id="zoom-value" aria-live="polite">100%</span>
@@ -91,14 +91,20 @@
     </div>
     <div class="zoom-hint">SCROLL OR PINCH TO ZOOM · DRAG TO EXPLORE</div>
     <div class="lightbox-content">
-      <div class="lightbox-image-wrap"><img id="lightbox-image" alt="" /></div>
+      <div class="lightbox-image-wrap" aria-live="polite">
+        <div class="image-loading" id="image-loading" aria-label="กำลังโหลดภาพ">
+          <div class="loading-dots"><span></span><span></span><span></span></div>
+          <span class="loading-label">LOADING IMAGE</span>
+        </div>
+        <img id="lightbox-image" alt="" />
+      </div>
       <div class="lightbox-caption">
         <div><div class="lightbox-index" id="lightbox-index"></div><div class="lightbox-title" id="lightbox-title"></div></div>
         <a class="download-button" id="download-button" target="_blank" rel="noopener noreferrer"><span>↓</span> DOWNLOAD ORIGINAL (4K)</a>
       </div>
       <div class="download-status" id="download-status" aria-live="polite"></div>
     </div>
-    <button class="lightbox-arrow next" id="next-photo" aria-label="ภาพถัดไป">›</button>
+    <button type="button" class="lightbox-arrow next" id="next-photo" aria-label="ภาพถัดไป">›</button>
   </div>
   <noscript><div class="noscript">กรุณาเปิดใช้งาน JavaScript เพื่อชมแกลเลอรีนี้</div></noscript>
 </body>
