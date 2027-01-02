@@ -6,8 +6,7 @@
   const countNode = $('photo-count');
   const resultNode = $('result-label');
   const searchInput = $('search-input');
-  const newAngleGrid = $('new-angle-grid');
-  const animClothesGrid = $('anim-clothes-grid');
+  const variationsGrid = $('variations-grid');
   const emptyState = $('empty-state');
   const lightbox = $('lightbox');
   const lightboxImage = $('lightbox-image');
@@ -17,7 +16,7 @@
   const downloadStatus = $('download-status');
   let photos = [];
   let shown = [];
-  let gallerySections = { newAngle: [], animClothes: [] };
+  let gallerySections = { variations: [] };
   let active = 0;
   let imageRequestId = 0;
   const imageCache = new Map();
@@ -627,8 +626,7 @@
   }
 
   function renderCuratedSections() {
-    renderCuratedSection(newAngleGrid, gallerySections.newAngle);
-    renderCuratedSection(animClothesGrid, gallerySections.animClothes);
+    renderCuratedSection(variationsGrid, gallerySections.variations);
   }
 
   // Keep a tiny rolling cache of neighboring previews so next/previous feels immediate.
@@ -820,9 +818,15 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
       photos = Array.isArray(data.photos) ? data.photos.slice(0, 100) : [];
+      const legacyVariationNumbers = [
+        ...(Array.isArray(data.sections?.newAngle) ? data.sections.newAngle : []),
+        ...(Array.isArray(data.sections?.animClothes) ? data.sections.animClothes : [])
+      ];
       gallerySections = {
-        newAngle: Array.isArray(data.sections?.newAngle) ? data.sections.newAngle : [],
-        animClothes: Array.isArray(data.sections?.animClothes) ? data.sections.animClothes : []
+        variations: [...new Set([
+          ...(Array.isArray(data.sections?.variations) ? data.sections.variations : []),
+          ...legacyVariationNumbers
+        ])]
       };
       countNode.textContent = `${photos.length} PHOTOGRAPHS`;
       if (!photos.length) {
